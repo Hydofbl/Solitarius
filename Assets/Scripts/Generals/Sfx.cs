@@ -11,6 +11,7 @@ public static class Sfx
     const float RoomToneVolume = 1f;
 
     static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
+    static MusicDuck duck;
 
     static AudioClip Clip(string name)
     {
@@ -71,14 +72,22 @@ public static class Sfx
     {
         var go = new GameObject("Music");
         Object.DontDestroyOnLoad(go);
-        Loop(go, MusicClip, MusicVolume);
+        AudioSource music = Loop(go, MusicClip, MusicVolume);
         Loop(go, RoomToneClip, RoomToneVolume);
+        if (music != null)
+        {
+            duck = go.AddComponent<MusicDuck>();
+            duck.Init(music, MusicVolume);
+        }
     }
 
-    static void Loop(GameObject host, string path, float volume)
+    // Lowers the music for a moment so a stinger is not played over whatever chord the loop is on.
+    public static void DuckMusic(float hold) => duck?.Duck(hold);
+
+    static AudioSource Loop(GameObject host, string path, float volume)
     {
         AudioClip clip = Resources.Load<AudioClip>(path);
-        if (clip == null) return;
+        if (clip == null) return null;
         var src = host.AddComponent<AudioSource>();
         src.clip = clip;
         src.loop = true;
@@ -86,5 +95,24 @@ public static class Sfx
         src.spatialBlend = 0f;
         src.priority = 0;
         src.Play();
+        return src;
+    }
+
+    class MusicDuck : MonoBehaviour
+    {
+        const float Level = 0.3f, Down = 0.25f, Up = 2.5f;
+        AudioSource source;
+        float full, until = -1f;
+
+        public void Init(AudioSource s, float volume) { source = s; full = volume; }
+        public void Duck(float hold) => until = Time.unscaledTime + hold;
+
+        void Update()
+        {
+            bool ducked = Time.unscaledTime < until;
+            float target = ducked ? full * Level : full;
+            float rate = full * (1f - Level) / (ducked ? Down : Up);
+            source.volume = Mathf.MoveTowards(source.volume, target, rate * Time.unscaledDeltaTime);
+        }
     }
 }

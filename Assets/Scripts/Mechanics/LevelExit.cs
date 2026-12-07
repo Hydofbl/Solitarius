@@ -14,6 +14,7 @@ public class LevelExit : MonoBehaviour
 
         int next = SceneManager.GetActiveScene().buildIndex + 1;
         Sfx.UI("stg_level_complete", 1f, 0f, persist: true);
+        Sfx.DuckMusic(3.5f);
         if (next < SceneManager.sceneCountInBuildSettings)
         {
             ScreenOverlay.LoadScene(next);

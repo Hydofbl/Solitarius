@@ -14,29 +14,29 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
-  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  m_FogMode: 3
+  m_Fog: 1
+  m_FogColor: {r: 0.07, g: 0.08, b: 0.1, a: 1}
+  m_FogMode: 2
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientSkyColor: {r: 0.3, g: 0.34, b: 0.42, a: 1}
+  m_AmbientEquatorColor: {r: 0.19, g: 0.21, b: 0.25, a: 1}
+  m_AmbientGroundColor: {r: 0.08, g: 0.08, b: 0.09, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 0
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: f66b106ad98142e7b70fdefb231a92fe, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
   m_HaloTexture: {fileID: 0}
   m_SpotCookie: {fileID: 10001, guid: 0000000000000000e000000000000000, type: 0}
-  m_DefaultReflectionMode: 0
+  m_DefaultReflectionMode: 1
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
-  m_ReflectionIntensity: 1
-  m_CustomReflection: {fileID: 0}
+  m_ReflectionIntensity: 0.35
+  m_CustomReflection: {fileID: 8900000, guid: 4aa93cdd62c34ebc8007ce7cd132226f, type: 3}
   m_Sun: {fileID: 0}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
@@ -12409,6 +12409,223 @@ MonoBehaviour:
   shotFov: 50
   driftPeriod: 40
   glideTime: 1.8
+--- !u!1 &1700000131
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1700000132}
+  - component: {fileID: 1700000133}
+  m_Layer: 0
+  m_Name: PowerLinks
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1700000132
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000131}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1700000133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0adc053110d8413f9a76f42352eeba1b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  cables:
+  - renderer: {fileID: 7621133393367851604}
+    source: {fileID: 1650409400}
+  - renderer: {fileID: 5384421884609826200}
+    source: {fileID: 2035626597}
+  - renderer: {fileID: 2816831734455137572}
+    source: {fileID: 939125996}
+  - renderer: {fileID: 7137442479104823430}
+    source: {fileID: 467789226}
+  sparkMaterial: {fileID: 2100000, guid: e84f87298b24e58409df6babe0573db1, type: 2}
+  idleGlow: 0.12
+  onGlow: 1.2
+  flashGlow: 4
+  sparkMaxDistance: 6
+--- !u!1 &1700000141
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1700000142}
+  - component: {fileID: 1700000143}
+  m_Layer: 0
+  m_Name: Station
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1700000142
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000141}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1700000143
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 711987edae874b34841266787c8f2046, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  skyAmbient: {r: 0.3, g: 0.34, b: 0.42, a: 1}
+  equatorAmbient: {r: 0.19, g: 0.21, b: 0.25, a: 1}
+  groundAmbient: {r: 0.08, g: 0.08, b: 0.09, a: 1}
+  haze: 1
+  hazeColor: {r: 0.07, g: 0.08, b: 0.1, a: 1}
+  hazeDensity: 0.01
+  reflection: {fileID: 8900000, guid: 4aa93cdd62c34ebc8007ce7cd132226f, type: 3}
+  reflectionIntensity: 0.35
+  panelMaterial: {fileID: 2100000, guid: e17fa766f5394ff1bdaeb56685f4254d, type: 2}
+  rooms:
+  - name: Level 1
+    min: {x: 1.8, y: 0, z: -9.5}
+    max: {x: 23.6, y: 4.5, z: 4.8}
+    poweredBy:
+    - {fileID: 306652724}
+  - name: Level 2
+    min: {x: 1.8, y: 0, z: -30.9}
+    max: {x: 23.6, y: 4.5, z: -9.5}
+    poweredBy:
+    - {fileID: 748904445}
+  - name: Level 3
+    min: {x: 23.6, y: 0, z: -30.9}
+    max: {x: 54, y: 9.2, z: -9.4}
+    poweredBy:
+    - {fileID: 1249169933}
+  - name: Level 4
+    min: {x: 23.6, y: 0, z: -9.5}
+    max: {x: 54, y: 19.3, z: 36.7}
+    poweredBy:
+    - {fileID: 966465611}
+    - {fileID: 710807782}
+    - {fileID: 767569554}
+  lightsPerRoom: 6
+  brightness: 1.4
+  emergencyLevel: 0.35
+  emergencyColor: {r: 0.55, g: 0.7, b: 1, a: 1}
+  restoredColor: {r: 1, g: 0.9, b: 0.76, a: 1}
+--- !u!1 &1700000151
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1700000152}
+  - component: {fileID: 1700000153}
+  m_Layer: 0
+  m_Name: Signs
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1700000152
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000151}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1700000153
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000151}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07838783849e493b9eef88cb5741ba9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  paint: {fileID: 2100000, guid: 8e5be564c023468e92db280c20227af8, type: 2}
+  backlit: {fileID: 2100000, guid: ce8e60d401f042abaea4d547a9d8c456, type: 2}
+  doors:
+  - door: {fileID: 306652724}
+    approach: {x: 0, y: 0, z: 1}
+    ahead: 2
+    behind: 1
+    floorNumber: 1
+  - door: {fileID: 748904445}
+    approach: {x: -1, y: 0, z: 0}
+    ahead: 3
+    behind: 2
+    floorNumber: 1
+  - door: {fileID: 1249169933}
+    approach: {x: 0, y: 0, z: -1}
+    ahead: 4
+    behind: 3
+    floorNumber: 1
+  - door: {fileID: 966465611}
+    approach: {x: -1, y: 0, z: 0}
+    ahead: 5
+    behind: 4
+    floorNumber: 1
+  - door: {fileID: 767569554}
+    approach: {x: 1, y: 0, z: 0}
+    ahead: 6
+    behind: 0
+    floorNumber: 0
+  firstRoomMark: {x: 13.2, y: 0, z: 3.6}
+  firstRoomUp: {x: 0, y: 0, z: 1}
+  plateWidth: 2.2
+  floorNumberWidth: 1.8
+  lockedColor: {r: 1.6, g: 0.22, b: 0.16, a: 1}
+  openColor: {r: 0.45, g: 1.5, b: 0.8, a: 1}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -12422,3 +12639,6 @@ SceneRoots:
   - {fileID: 1700000102}
   - {fileID: 1700000112}
   - {fileID: 1700000122}
+  - {fileID: 1700000132}
+  - {fileID: 1700000142}
+  - {fileID: 1700000152}

@@ -10,6 +10,8 @@ public class HoverPower : MonoBehaviour
     [SerializeField] private GameObject[] doorActivatorsGO;
     public bool isActive;
 
+    public GameObject[] Activators => doorActivatorsGO;
+
     private void Awake()
     {
         hoverMat = MaterialUtil.Instance(this, hoverMat);

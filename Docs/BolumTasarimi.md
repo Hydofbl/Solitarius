@@ -101,3 +101,35 @@ O anın ödülü ikinci halka yolculuğu ve geri dönüştü. Çatı boş kalır
   (`TitleScreen`); Play kamerayı oyuncunun gözüne indirip kontrolü veriyor. Açı otomatik bulunuyor, istenirse
   `TitleScreen > Shot Override` alanına bir boş obje verilerek elle seçilebilir.
 - **L1'deki küp:** Kasaların yanında amaçsız duruyor. Zararsız, oyuncuya "al" tuşunu denetiyor. Kalabilir.
+
+## Görsel dil ve mekân
+
+**Yer:** Bir gaz devinin yörüngesinde, terk edilmiş bir test istasyonu. Oyuncu odaları tek tek yeniden besleyerek ilerliyor.
+
+- **Güç kırmızı.** Bu renk sanatçının kablolarından ve plaka düğmesinden geliyor. Her bölümde zemine modellenmiş kırmızı kablo var:
+  - Kaynağı kapalıyken kablo sönük yanıyor, böylece plakadan kapıya giden çizgi önceden okunuyor.
+  - Kaynak açılınca kablo parlıyor.
+  - Kapısının hemen yanındaki soketlerin kablosu yok; açılınca soketten kapıya ya da halkaya bir kıvılcım atlıyor.
+  - Hepsi `PowerLinks` nesnesinde. Kablo ve kaynak eşleşmesi:
+
+    | Kablo | Kaynak | Hedef |
+    |---|---|---|
+    | L2 | plaka | kapı |
+    | L3 | plaka | kapı |
+    | L4 Connector02 | plaka | iç oda kapısı |
+    | L4 Connector | halka soketi BallSocket (5) | — |
+
+  - L4 Connector kablosu modelde halkadan kule soketine gidiyor, ama tasarım değişikliğinden beri halkayı yanındaki soket besliyor. Kablo bu yüzden halkanın gücünü gösteriyor.
+- **Işık odayı anlatıyor.** `Station` nesnesi her odaya tavan panelleri ve aşağı bakan spot lambalar kuruyor:
+  - Odanın kapısı ya da halkası henüz hiç beslenmediyse lambaların yarısı sönük, kalanı soğuk ve kısık acil durum ışığında.
+  - Her biri ilk kez beslendiğinde lambalar bir basamak yükselip ılık beyaza dönüyor (floresan titremesiyle). Çözülmüş oda aydınlık kalıyor.
+  - Oda kutuları sahnede `Station` seçilince sarı çizgilerle görünüyor.
+- **Tabelalar:** `Signs` nesnesi oyun başında kapıların çevresine işaret kuruyor:
+  - Her kapının iki yüzünün üstünde ışıklı bir plaka var. Plaka kapının öbür tarafındaki odayı gösteriyor ("02 WEIGHT"). Son kapıda yalnızca "EXIT" yazıyor.
+  - Plakanın üstündeki ince çizgi, kapıda güç yokken kırmızı, kapı açılınca yeşil.
+  - Kapıdan geçince odanın numarası zemine boyalı (aşınmış boya). Eşiğin iki yanında sarı-siyah tehlike şeridi var.
+  - Kapının yönü ve plakalar bileşende seçiliyor. Yerleşim kapının kendi boyutundan ve çevresindeki duvar ile zeminden hesaplanıyor, kapı taşınırsa tabelalar da gidiyor.
+  - Hepsi tek dokudan geliyor: `Materials/Station/SignAtlas.png`. Doku bir Python betiğiyle üretildi (DejaVu Sans Condensed Bold, serbest lisans).
+- **Dışarısı:** Gökyüzü `Materials/Station/SpaceSky` (üretilmiş, 4096×2048). L1 penceresinden batıya bakınca gaz devinin ufku görünüyor. Gezegen yanlış yöndeyse materyaldeki `Rotation` ile çevrilebilir.
+- **Hava:** Hafif koyu mavi sis ve üç tonlu ambiyans. Uzak duvarlar biraz koyulaşıyor, büyük L4 salonu derinlik kazanıyor. Değerler `Station` bileşeninde.
+- **Malzeme:** Zemin, duvar, ışınlanma duvarı, köşe, yol ve ızgara shader graph'larında Metallic 1'di. Tamamen metal yüzey ışık almadığı için odalar yalnızca varsayılan gökyüzünün yansımasıyla düz bir şekilde aydınlanıyordu. Metallic 0.15'e indi; ışık ve gölge artık yüzeye işliyor. Kapı, kapı çerçevesi, düğme çerçevesi ve silah metal kaldı.

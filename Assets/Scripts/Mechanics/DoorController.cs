@@ -6,6 +6,8 @@ public class DoorController : MonoBehaviour
     Animator doorAnim;
     public bool isOpen;
 
+    public GameObject[] Activators => doorActivatorsGO;
+
     private void Start()
     {
         doorAnim = GetComponent<Animator>();

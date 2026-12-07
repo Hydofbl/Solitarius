@@ -133,6 +133,13 @@ O anın ödülü ikinci halka yolculuğu ve geri dönüştü. Çatı boş kalır
   - Renkler hem dokuda (`signs.py` ile üretildi) hem `Signs > Sectors` listesinde. Birini değiştirirsen ötekini de değiştir.
   - Kapının yönü ve plakalar bileşende seçiliyor. Yerleşim kapının kendi boyutundan ve çevresindeki duvar ile zeminden hesaplanıyor, kapı taşınırsa tabelalar da gidiyor.
   - Hepsi tek dokudan geliyor: `Materials/Station/SignAtlas.png`. Doku bir Python betiğiyle üretildi (DejaVu Sans Condensed Bold, serbest lisans).
+- **Eşyalar:** `Props` nesnesi oyun başında odalara istasyon donanımı koyuyor; amaç ölçek vermek ve odaların bir işe yaradığını hissettirmek:
+  - Köşelerde tank grupları, iskelet raflar, moloz kasaları (dört kalıptan biri, `Seed` ile değişir).
+  - Duvar boyunca tavana kadar çıkan boru hatları (halka bağlantılı, tavanda flanşlı).
+  - Her odada bir çalışma yeri: konsol, sandalye ve duvarda ekran.
+  - Yalnızca düz ve boş zemine, düz duvara konuyor. Soket, plaka, halka, kapı, küp ve oyuncunun başlangıcına `Keep Clear` (3.2 m) mesafeden yaklaşmıyor. Işınlanma duvarlarına boru ve konsol konmuyor.
+  - Modeller Kenney Space Station Kit (CC0, kenney.nl). Projede yalnızca kullanılan 17 model var (`Resources/Props`). Renk dokusu istasyonun tonlarına yeniden boyandı (`Materials/Station/PropsColormap.png`): donanım gri, vurgular kapı sarısı, kırmızı güç rengi olarak kaldı.
+  - Boyut `Kit Scale` (2.2: kitin 1 birimi 2.2 m). Modeller ters bakıyorsa `Model Front` 180 yapılır.
 - **Dışarısı:** Gökyüzü `Materials/Station/SpaceSky` (üretilmiş, 4096×2048). L1 penceresinden batıya bakınca gaz devinin ufku görünüyor. Gezegen yanlış yöndeyse materyaldeki `Rotation` ile çevrilebilir.
 - **Hava:** Hafif koyu mavi sis ve üç tonlu ambiyans. Uzak duvarlar biraz koyulaşıyor, büyük L4 salonu derinlik kazanıyor. Değerler `Station` bileşeninde.
 - **Malzeme:** Zemin, duvar, ışınlanma duvarı, köşe, yol ve ızgara shader graph'larında Metallic 1'di. Tamamen metal yüzey ışık almadığı için odalar yalnızca varsayılan gökyüzünün yansımasıyla düz bir şekilde aydınlanıyordu. Metallic 0.15'e indi; ışık ve gölge artık yüzeye işliyor. Kapı, kapı çerçevesi, düğme çerçevesi ve silah metal kaldı.

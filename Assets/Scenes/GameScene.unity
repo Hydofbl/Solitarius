@@ -12654,6 +12654,57 @@ MonoBehaviour:
   floorNumberWidth: 1.8
   lockedColor: {r: 1.6, g: 0.22, b: 0.16, a: 1}
   openColor: {r: 0.45, g: 1.5, b: 0.8, a: 1}
+--- !u!1 &1700000161
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1700000162}
+  - component: {fileID: 1700000163}
+  m_Layer: 0
+  m_Name: Props
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1700000162
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000161}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1700000163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90bc990722614d60bff2d80247a9e958, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  station: {fileID: 1700000143}
+  material: {fileID: 2100000, guid: 9c439303b9ab49309a5d22151bf0ff0a, type: 2}
+  kitScale: 2.2
+  modelFront: 0
+  keepClear: 3.2
+  pipeSpacing: 8
+  seed: 7
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -12670,3 +12721,4 @@ SceneRoots:
   - {fileID: 1700000132}
   - {fileID: 1700000142}
   - {fileID: 1700000152}
+  - {fileID: 1700000162}

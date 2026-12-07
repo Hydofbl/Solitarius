@@ -62,6 +62,12 @@ public class StationAtmosphere : MonoBehaviour
 
     readonly List<RoomState> states = new List<RoomState>();
 
+    public Room[] Rooms => rooms;
+
+    // The room's wall areas: its trim boxes if it is split by inner walls, else the room box itself.
+    public static Box[] Areas(Room room) =>
+        room.trim != null && room.trim.Length > 0 ? room.trim : new[] { new Box { min = room.min, max = room.max } };
+
     private void Awake() => ApplyEnvironment();
 
     // Keeps the editor's Lighting settings in step while the values are tuned here.
@@ -265,7 +271,7 @@ public class StationAtmosphere : MonoBehaviour
         Material ribs = TrimMaterial(), edge = TrimMaterial();
         float bottom = room.min.y + 2.2f, top = room.max.y - 0.5f, edgeY = room.max.y - 0.3f;
 
-        Box[] boxes = room.trim != null && room.trim.Length > 0 ? room.trim : new[] { new Box { min = room.min, max = room.max } };
+        Box[] boxes = Areas(room);
         foreach (Box box in boxes)
         for (int wall = 0; wall < 4; wall++)
         {

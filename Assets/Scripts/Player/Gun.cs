@@ -39,7 +39,11 @@ public class Gun : MonoBehaviour {
 
     [Header("Physics Parameters")]
     [SerializeField] private float pickupRange = 5.0f;
-    [SerializeField] private float pickupForce = 150.0f;
+    [Tooltip("Top speed of a carried cube chasing the hold point.")]
+    [SerializeField] private float carrySpeed = 18f;
+    [Tooltip("A carried cube snagged further than this from the hold point is dropped.")]
+    [SerializeField] private float carryBreakDistance = 2.5f;
+    private Collider[] playerColliders, heldColliders;
 
 
     Ray ray => cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
@@ -61,12 +65,6 @@ public class Gun : MonoBehaviour {
 
     private void Update()
     {
-        if (heldObj != null)
-        {
-            // MoveObject
-            MoveObject();
-        }
-
         // Ring: something to grab within reach. Corners: a surface the teleport shot would land on.
         Crosshair.State aim = Crosshair.State.Idle;
         if (Physics.Raycast(camTransform.position, ray.direction, out RaycastHit hit, range))
@@ -88,7 +86,6 @@ public class Gun : MonoBehaviour {
         {
             if (hit.collider.gameObject.layer == LayerMask.NameToLayer(teleportableLayerName))
             {
-                Debug.Log("Hit Teleportable");
                 playerMovement.Teleport(hit.point + hit.normal * offsetDistance);
                 ChangeMatColor(mRTeleport, UiKit.Blocked);
                 Sfx.UI("sfx_teleport");
@@ -219,13 +216,11 @@ public class Gun : MonoBehaviour {
         {
             yield return null;
         }
-        print("reloading...");
         yield return reloadWait;
         if (heldObj != null) yield break; // dropping the cube re-enables teleport
         canTeleport = true;
 
         ChangeMatColor(mRTeleport, UiKit.Ready);
-        print("finished reloading");
         yield return null;
     }
 
@@ -237,39 +232,66 @@ public class Gun : MonoBehaviour {
         return direction.normalized;
     }
 
+    // Carried cubes stay real physics bodies: each physics step their velocity is set toward the hold
+    // point, so they slide along walls instead of being dragged through them by a parent transform.
     void PickupObject(GameObject pickObj)
     {
-        if (pickObj.GetComponent<Rigidbody>())
-        {
-            heldRB = pickObj.GetComponent<Rigidbody>();
-            heldRB.useGravity = false;
-            heldRB.linearDamping = 10;
-            heldRB.constraints = RigidbodyConstraints.FreezeRotation;
+        if (!pickObj.TryGetComponent(out heldRB)) return;
+        heldObj = pickObj;
+        heldRB.useGravity = false;
+        heldRB.linearDamping = 0f;
+        heldRB.angularDamping = 5f;
+        heldRB.interpolation = RigidbodyInterpolation.Interpolate;
+        heldRB.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
-            heldRB.transform.parent = holdArea;
-            heldObj = pickObj;
-            Sfx.UI("sfx_cube_grab");
-        }
+        // The cube must not push the player around (or carry them if they stand on it).
+        if (playerColliders == null) playerColliders = playerMovement.GetComponentsInChildren<Collider>();
+        heldColliders = pickObj.GetComponentsInChildren<Collider>();
+        SetPlayerCollision(false);
+        Sfx.UI("sfx_cube_grab");
     }
 
-    void MoveObject()
+    private void FixedUpdate()
     {
-        if (Vector3.Distance(heldObj.transform.position, holdArea.position) > 0.1f)
+        if (heldRB == null) return;
+        Vector3 gap = holdArea.position - heldRB.position;
+        if (gap.magnitude > carryBreakDistance)
         {
-            Vector3 moveDir = (holdArea.position - heldObj.transform.position);
-            heldRB.AddForce(moveDir * pickupForce);
+            DropHeld(); // caught behind a wall or a ledge
+            return;
         }
+        heldRB.linearVelocity = Vector3.ClampMagnitude(gap / Time.fixedDeltaTime * 0.5f, carrySpeed);
+        heldRB.angularVelocity = Vector3.MoveTowards(heldRB.angularVelocity, Vector3.zero, 20f * Time.fixedDeltaTime);
     }
 
     void DropObject()
     {
         Sfx.UI("sfx_cube_release");
         heldRB.useGravity = true;
-        heldRB.linearDamping = 1;
-        heldRB.constraints = RigidbodyConstraints.None;
-
-        heldObj.transform.parent = null;
+        heldRB.linearDamping = 0.5f;
+        heldRB.angularDamping = 0.05f;
+        heldRB.linearVelocity = Vector3.ClampMagnitude(heldRB.linearVelocity, 5f); // a set-down, not a throw
+        SetPlayerCollision(true);
         heldObj = null;
+        heldRB = null;
+    }
+
+    // Lost the cube without the player letting go: same state change as pressing drop.
+    void DropHeld()
+    {
+        DropObject();
+        canTeleport = true;
+        isHoldingObject = false;
+        ChangeMatColor(mRTeleport, UiKit.Ready);
+        GunBallHolderAnim.SetBool("isHoldingObject", false);
+    }
+
+    void SetPlayerCollision(bool on)
+    {
+        if (playerColliders == null || heldColliders == null) return;
+        foreach (Collider p in playerColliders)
+            foreach (Collider c in heldColliders)
+                Physics.IgnoreCollision(p, c, !on);
     }
 
     void ChangeMatColor(MeshRenderer mr, Color color)

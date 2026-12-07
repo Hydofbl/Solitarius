@@ -267,7 +267,6 @@ GameObject:
   - component: {fileID: 7114849953083291943}
   - component: {fileID: 7293508313381949804}
   - component: {fileID: 1038360205161977981}
-  - component: {fileID: 7635526589782664090}
   m_Layer: 9
   m_Name: pressurePadPrefab
   m_TagString: Untagged
@@ -312,19 +311,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
 --- !u!114 &1038360205161977981
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7635526589782664093}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4c07d03ad5ca294181168f449a7067c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  redButtonMat: {fileID: 2100000, guid: c4e42db9904dec14bb059f401f066ffc, type: 2}
---- !u!114 &7635526589782664090
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

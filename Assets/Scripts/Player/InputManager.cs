@@ -9,9 +9,6 @@ public class InputManager : MonoBehaviour {
     PlayerControls controls;
     PlayerControls.PlayerInputActions playerInput;
 
-    Vector2 movementInput;
-    Vector2 mouseInput;
-    bool isMoving;
 
     Coroutine fireCoroutine;
 
@@ -20,13 +17,7 @@ public class InputManager : MonoBehaviour {
         controls = new PlayerControls();
         playerInput = controls.PlayerInput;
 
-        // groundMovement.[action].performed += context => do something
-        playerInput.HorizontalMovement.performed += ctx => movementInput = ctx.ReadValue<Vector2>();
-
         playerInput.Jump.performed += _ => playerMovement.OnJumpPressed();
-
-        playerInput.MouseX.performed += ctx => mouseInput.x = ctx.ReadValue<float>();
-        playerInput.MouseY.performed += ctx => mouseInput.y = ctx.ReadValue<float>();
 
         playerInput.Shoot.started += _ => StartFiring();
         playerInput.Shoot.canceled += _ => StopFiring();
@@ -40,10 +31,11 @@ public class InputManager : MonoBehaviour {
         Cursor.visible = false;
     }
 
+    // Poll every frame: event-cached values went stale when the mouse or keys stopped.
     private void Update ()
     {
-        playerMovement.ReceiveMovementInput(movementInput);
-        playerMovement.ReceiveMouseInput(mouseInput);
+        playerMovement.ReceiveMovementInput(playerInput.HorizontalMovement.ReadValue<Vector2>());
+        playerMovement.ReceiveMouseInput(new Vector2(playerInput.MouseX.ReadValue<float>(), playerInput.MouseY.ReadValue<float>()));
     }
 
     void StartFiring()

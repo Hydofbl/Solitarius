@@ -33,7 +33,6 @@ public class Gun : MonoBehaviour {
     [Header("KeyBall")]
     [SerializeField] private Animator GunBallHolderAnim;
     [SerializeField] GameObject keyBallPref;
-    [SerializeField] float ballShootSpeed = 1f;
     [SerializeField] bool canGetKeyBall;
     [SerializeField] bool isHoldingObject;
 
@@ -66,17 +65,17 @@ public class Gun : MonoBehaviour {
             MoveObject();
         }
 
-        if (Physics.Raycast(camTransform.position, ray.direction, out RaycastHit hit, pickupRange))
+        // Blue: something to pick up. Green: a wall the teleport shot would land on.
+        Color aim = Color.white;
+        if (Physics.Raycast(camTransform.position, ray.direction, out RaycastHit hit, range))
         {
-            if (hit.collider.gameObject.layer == LayerMask.NameToLayer(pullableObjectLayer))
-                crosshair.color = Color.blue;
-            else
-                crosshair.color = Color.white;
+            int layer = hit.collider.gameObject.layer;
+            if (layer == LayerMask.NameToLayer(pullableObjectLayer) && hit.distance <= pickupRange)
+                aim = Color.blue;
+            else if (layer == LayerMask.NameToLayer(teleportableLayerName) && canTeleport)
+                aim = Color.green;
         }
-        else
-        {
-            crosshair.color = Color.white;
-        }
+        crosshair.color = aim;
     }
 
     public void ShootTeleport ()
@@ -90,28 +89,29 @@ public class Gun : MonoBehaviour {
                 Debug.Log("Hit Teleportable");
                 playerMovement.Teleport(hit.point + hit.normal * offsetDistance);
                 ChangeMatColor(mRTeleport, Color.red);
+                Sfx.UI("sfx_teleport");
+                StartCoroutine(FovKick());
             }
             else
             {
-                Debug.Log("Other obstacles - " + hit.collider.gameObject.layer);
+                Sfx.UI("sfx_teleport_denied");
             }
         }
         else
         {
-            Debug.Log("Didn't hit");
-            //CreateLaser(cam.position + shootingDir * range);
+            Sfx.UI("sfx_teleport_denied");
         }
 
         canTeleport = false;
     }
 
-    public void ShootKeyBall()
+    // The shot is always aimed at a known empty socket within reach, so the ball flies a guided arc into it
+    // instead of a fast physics throw that could slip through the socket's trigger or a wall.
+    public void ShootKeyBall(KeyHole target)
     {
-        // Parent eklenebilir.
+        Sfx.UI("sfx_key_shoot");
         GameObject keyBallObj = Instantiate(keyBallPref, muzzle.position, Quaternion.identity);
-
-        // Direction'u ayarla
-        keyBallObj.GetComponent<Rigidbody>().AddForce(ray.direction * ballShootSpeed, ForceMode.Impulse);
+        keyBallObj.AddComponent<KeyBallFlight>().Fly(target);
 
         canGetKeyBall = true;
         isHoldingObject = false;
@@ -143,6 +143,7 @@ public class Gun : MonoBehaviour {
                     {
                         // Get Keyball from ground
                         canGetKeyBall = false;
+                        Sfx.UI("sfx_key_take", 0.8f);
                         ChangeMatColor(mRPickup, Color.blue);
                         Destroy(hitObj);
                         isHoldingObject = true;
@@ -161,7 +162,7 @@ public class Gun : MonoBehaviour {
                         }
                         else if(!keyHoleScr.IsActive && !canGetKeyBall) // Second condition additionally means if we have keyball
                         {
-                            ShootKeyBall();
+                            ShootKeyBall(keyHoleScr);
                         }
                     }
                 }
@@ -188,8 +189,26 @@ public class Gun : MonoBehaviour {
         }
         else
         {
+            Sfx.UI("sfx_teleport_denied", 0.7f); // holding the cube or still recharging
             yield return null;
         }
+    }
+
+    // Teleport arrival: the view punches wide and settles back.
+    [Header("Teleport Feel")]
+    [SerializeField] float fovKick = 14f;
+    [SerializeField] float fovKickTime = 0.35f;
+    float baseFov;
+    IEnumerator FovKick()
+    {
+        if (baseFov <= 0f) baseFov = cam.fieldOfView;
+        for (float t = 0f; t < fovKickTime; t += Time.deltaTime)
+        {
+            float k = 1f - t / fovKickTime;
+            cam.fieldOfView = baseFov + fovKick * k * k;
+            yield return null;
+        }
+        cam.fieldOfView = baseFov;
     }
 
     IEnumerator Reload()
@@ -227,6 +246,7 @@ public class Gun : MonoBehaviour {
 
             heldRB.transform.parent = holdArea;
             heldObj = pickObj;
+            Sfx.UI("sfx_cube_grab");
         }
     }
 
@@ -241,6 +261,7 @@ public class Gun : MonoBehaviour {
 
     void DropObject()
     {
+        Sfx.UI("sfx_cube_release");
         heldRB.useGravity = true;
         heldRB.linearDamping = 1;
         heldRB.constraints = RigidbodyConstraints.None;

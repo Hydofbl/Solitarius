@@ -4,14 +4,16 @@ using UnityEngine.SceneManagement;
 
 public class MainMenu : MonoBehaviour
 {
-    public void TestGamePlay()
+    private void Start()
     {
-        SceneManager.LoadScene(1);
+        // Gameplay locks the cursor; LevelExit can bring us back here.
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 
-    public void ObserverMap()
+    public void Play()
     {
-        SceneManager.LoadScene(2);
+        ScreenOverlay.LoadScene("GameScene");
     }
 
     public void QuitGame()

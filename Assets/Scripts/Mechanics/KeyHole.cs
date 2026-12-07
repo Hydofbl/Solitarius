@@ -1,9 +1,9 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class KeyHole : MonoBehaviour
 {
+    static readonly int HasBall = Animator.StringToHash("hasBall");
+
     [SerializeField] private DoorController doorController;
     [SerializeField] private HoverPower hoverPower;
     [SerializeField] private MeshRenderer keyBallMR;
@@ -12,14 +12,30 @@ public class KeyHole : MonoBehaviour
 
     public bool IsActive;
 
-    private void Awake()
+    private Animator socketAnim; // only the BallSocket prefab has one
+
+    private void Start()
     {
-        keyBallMR.material = IsActive ? matOpq : matTrans;
+        socketAnim = GetComponent<Animator>();
+        ShowState();
+    }
+
+    // Where an inserted ball sits; guided shots fly here.
+    public Vector3 BallPoint => keyBallMR.transform.position;
+
+    // Called by a guided ball when it arrives. False if another ball got here first.
+    public bool ReceiveBall()
+    {
+        if (IsActive) return false;
+        KeyHoleTrigger(true);
+        Sfx.At("sfx_key_insert", transform.position, 1f, 0.01f);
+        return true;
     }
 
     public void getKeyBall()
     {
         KeyHoleTrigger(false);
+        Sfx.At("sfx_key_take", transform.position);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -27,6 +43,7 @@ public class KeyHole : MonoBehaviour
         if (other.CompareTag("KeyBall") && !IsActive)
         {
             KeyHoleTrigger(true);
+            Sfx.At("sfx_key_insert", transform.position, 1f, 0.01f);
             Destroy(other.gameObject);
         }
     }
@@ -34,11 +51,18 @@ public class KeyHole : MonoBehaviour
     void KeyHoleTrigger(bool activity)
     {
         IsActive = activity;
-        keyBallMR.material = activity ? matOpq : matTrans;
+        ShowState();
 
         if (doorController != null)
             doorController.CheckDoor();
-        else
+        else if (hoverPower != null)
             hoverPower.CheckIsActive();
+    }
+
+    void ShowState()
+    {
+        keyBallMR.material = IsActive ? matOpq : matTrans;
+        if (socketAnim != null)
+            socketAnim.SetBool(HasBall, IsActive);
     }
 }

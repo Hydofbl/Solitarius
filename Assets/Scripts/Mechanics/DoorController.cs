@@ -12,9 +12,16 @@ public class DoorController : MonoBehaviour
         CheckDoor();
     }
 
+    private bool started;
+
     public void CheckDoor()
     {
-        isOpen = CanDoorOpen();
+        bool open = CanDoorOpen();
+        if (started && open != isOpen)
+            Sfx.At(open ? "sfx_door_open" : "sfx_door_close", transform.position + Vector3.up * 1.5f, 1f, 0.03f);
+        started = true;
+
+        isOpen = open;
         doorAnim.SetBool("isDoorOpened", isOpen);
     }
 

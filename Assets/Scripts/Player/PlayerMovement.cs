@@ -1,247 +1,246 @@
-using System;
 using UnityEngine;
 
-public class PlayerMovement : MonoBehaviour {
-
-    [Header("Assingables")]
+// Velocity-based first-person controller on a Rigidbody.
+// Ground speed snaps to the input, air control is softer and never brakes momentum, jumps reach an exact
+// height, and coyote time / jump buffering forgive presses that come a little early or late.
+public class PlayerMovement : MonoBehaviour
+{
+    [Header("Assignables")]
     [SerializeField] private Transform playerCam;
     [SerializeField] private Transform orientation;
-    
-    //Other
-    private Rigidbody rb;
-    private bool isGamePaused => GameManager.isGamePaused;
-
-    [Header("Rotation and look")]
-    [SerializeField] private float xRotation;
-    [SerializeField] private float xSensitivity = 8f;
-    [SerializeField] private float ySensitivity = 10f;
-    [SerializeField] private float sensMultiplier = 1f;
-
-    [Header("Movement")]
-    [SerializeField] private float moveSpeed = 4500;
-    [SerializeField] private float maxSpeed = 20;
-    [SerializeField] private bool grounded;
     [SerializeField] private LayerMask whatIsGround;
-    
-    [SerializeField] private float counterMovement = 0.175f;
-    [SerializeField] private float maxSlopeAngle = 35f;
-    private float threshold = 0.01f;
 
-    [Header("Jumping")]
-    private bool readyToJump = true;
-    [SerializeField] private float jumpCooldown = 0.25f;
-    [SerializeField] private float jumpForce = 550f;
-    
-    //Input
-    float x, y;
-    float mouseX, mouseY;
-    bool jumping, sprinting;
-    
-    //Sliding
-    private Vector3 normalVector = Vector3.up;
-    private Vector3 wallNormalVector;
+    [Header("Look")]
+    [SerializeField] private float lookSensitivity = 0.15f; // degrees per mouse count
 
-    void Awake() {
+    [Header("Move")]
+    [SerializeField] private float walkSpeed = 7f;
+    [SerializeField] private float groundAcceleration = 70f;
+    [SerializeField] private float groundDeceleration = 90f;
+    [SerializeField] private float airAcceleration = 22f;
+    [SerializeField] private float maxSlopeAngle = 40f;
+
+    [Header("Jump")]
+    [SerializeField] private float jumpHeight = 1.3f;
+    [SerializeField] private float coyoteTime = 0.12f;
+    [SerializeField] private float jumpBuffer = 0.15f;
+    [SerializeField] private float fallGravityMultiplier = 1.7f;
+    [SerializeField] private float maxFallSpeed = 35f;
+
+    [Header("Footsteps")]
+    [SerializeField] private float strideLength = 2.2f;
+
+    private Rigidbody rb;
+    private CapsuleCollider capsule;
+    private Vector2 moveInput;
+    private float pitch, yaw;
+
+    private bool grounded;
+    private Vector3 groundNormal = Vector3.up;
+    private float lastGroundedTime = -1f, lastJumpPressTime = -1f;
+    private float controlLockUntil; // launch pads: no steering until then
+    private float groundLockUntil;  // right after a jump or launch, don't snap back to the ground
+
+    private float strideTravel, airTime, fallSpeed;
+    private bool wasGrounded = true;
+
+    private bool Paused => GameManager.isGamePaused;
+    public bool Grounded => grounded;
+    public float FallGravity => -Physics.gravity.y * fallGravityMultiplier;
+
+    private void Awake()
+    {
         rb = GetComponent<Rigidbody>();
+        capsule = GetComponent<CapsuleCollider>();
+        rb.interpolation = RigidbodyInterpolation.Interpolate;   // smooth camera at any frame rate
+        rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+        rb.freezeRotation = true;
+
+        // Speed is set directly, so friction would only glue the player to walls mid-jump.
+        capsule.material = new PhysicsMaterial("PlayerFrictionless")
+        {
+            dynamicFriction = 0f,
+            staticFriction = 0f,
+            frictionCombine = PhysicsMaterialCombine.Minimum,
+            bounciness = 0f,
+            bounceCombine = PhysicsMaterialCombine.Minimum,
+        };
     }
-    
-    void Start() {
+
+    private void Start()
+    {
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        yaw = playerCam.localEulerAngles.y; // keep the facing the scene was saved with, but start level
+        pitch = 0f;
+        ApplyLook();
     }
 
-    
-    private void FixedUpdate()
-    {
-        if (!isGamePaused)
-            Movement();
-    }
-
-    private void Update() {
-        if(!isGamePaused)
-            Look();
-    }
+    // ---- input (called by InputManager)
 
     public void OnJumpPressed()
     {
-        jumping = true;
+        if (!Paused) lastJumpPressTime = Time.time;
     }
 
-    public void ReceiveMovementInput(Vector2 _movementInput)
+    public void ReceiveMovementInput(Vector2 input)
     {
-        /*
-        // Raw Axis
-        x = _movementInput.x;
-        y = _movementInput.y;
-        */
-
-        // Turn to new input system
-        x = Input.GetAxisRaw("Horizontal");
-        y = Input.GetAxisRaw("Vertical");
+        moveInput = Paused ? Vector2.zero : Vector2.ClampMagnitude(input, 1f);
     }
 
-    public void ReceiveMouseInput(Vector2 mouseInput)
+    public void ReceiveMouseInput(Vector2 delta)
     {
-        mouseX = mouseInput.x * xSensitivity * Time.fixedDeltaTime * sensMultiplier;
-        mouseY = mouseInput.y * ySensitivity * Time.fixedDeltaTime * sensMultiplier;
+        if (Paused) return;
+        yaw += delta.x * lookSensitivity;
+        pitch = Mathf.Clamp(pitch - delta.y * lookSensitivity, -89f, 89f);
+        ApplyLook();
     }
 
-    private void Movement() {
-        //Extra gravity
-        rb.AddForce(Vector3.down * Time.deltaTime * 10);
-        
-        //Find actual velocity relative to where player is looking
-        Vector2 mag = FindVelRelativeToLook();
-        float xMag = mag.x, yMag = mag.y;
-
-        //Counteract sliding and sloppy movement
-        CounterMovement(x, y, mag);
-        
-        //If holding jump && ready to jump, then jump
-        if (readyToJump && jumping) Jump();
-
-        //Set max speed
-        float maxSpeed = this.maxSpeed;
-        
-        //If speed is larger than maxspeed, cancel out the input so you don't go over max speed
-        if (x > 0 && xMag > maxSpeed) x = 0;
-        if (x < 0 && xMag < -maxSpeed) x = 0;
-        if (y > 0 && yMag > maxSpeed) y = 0;
-        if (y < 0 && yMag < -maxSpeed) y = 0;
-
-        //Some multipliers
-        float multiplier = 1f, multiplierV = 1f;
-        
-        // Movement in air
-        if (!grounded) {
-            multiplier = 0.5f;
-            multiplierV = 0.5f;
-        }
-
-        //Apply forces to move player
-        rb.AddForce(orientation.transform.forward * y * moveSpeed * Time.deltaTime * multiplier * multiplierV);
-        rb.AddForce(orientation.transform.right * x * moveSpeed * Time.deltaTime * multiplier);
+    private void ApplyLook()
+    {
+        playerCam.localRotation = Quaternion.Euler(pitch, yaw, 0f);
+        orientation.localRotation = Quaternion.Euler(0f, yaw, 0f);
     }
 
-    private void Jump() {
-        if (grounded && readyToJump) {
-            readyToJump = false;
+    // ---- simulation
 
-            //Add jump forces
-            rb.AddForce(Vector2.up * jumpForce * 1.5f);
-            rb.AddForce(normalVector * jumpForce * 0.5f);
-            
-            //If jumping while falling, reset y velocity.
-            Vector3 vel = rb.linearVelocity;
-            if (rb.linearVelocity.y < 0.5f)
-                rb.linearVelocity = new Vector3(vel.x, 0, vel.z);
-            else if (rb.linearVelocity.y > 0) 
-                rb.linearVelocity = new Vector3(vel.x, vel.y / 2, vel.z);
-
-            jumping = false;
-            Invoke(nameof(ResetJump), jumpCooldown);
-        }
-    }
-    
-    private void ResetJump() {
-        readyToJump = true;
+    private void FixedUpdate()
+    {
+        CheckGround();
+        Move();
+        TryJump();
+        ApplyGravity();
+        Footsteps();
     }
 
-    private float desiredX;
-    private void Look() {
+    private void CheckGround()
+    {
+        grounded = false;
+        if (Time.time < groundLockUntil) return;
 
-        //Find current look rotation
-        Vector3 rot = playerCam.transform.localRotation.eulerAngles;
-        desiredX = rot.y + mouseX;
-        
-        //Rotate, and also make sure we dont over- or under-rotate.
-        xRotation -= mouseY;
-        xRotation = Mathf.Clamp(xRotation, -90f, 90f);
-
-        //Perform the rotations
-        playerCam.transform.localRotation = Quaternion.Euler(xRotation, desiredX, 0);
-        orientation.transform.localRotation = Quaternion.Euler(0, desiredX, 0);
-    }
-
-    private void CounterMovement(float x, float y, Vector2 mag) {
-        if (!grounded || jumping) return;
-
-        //Counter movement
-        if (Math.Abs(mag.x) > threshold && Math.Abs(x) < 0.05f || (mag.x < -threshold && x > 0) || (mag.x > threshold && x < 0)) {
-            rb.AddForce(moveSpeed * orientation.transform.right * Time.deltaTime * -mag.x * counterMovement);
-        }
-        if (Math.Abs(mag.y) > threshold && Math.Abs(y) < 0.05f || (mag.y < -threshold && y > 0) || (mag.y > threshold && y < 0)) {
-            rb.AddForce(moveSpeed * orientation.transform.forward * Time.deltaTime * -mag.y * counterMovement);
-        }
-        
-        //Limit diagonal running. This will also cause a full stop if sliding fast and un-crouching, so not optimal.
-        if (Mathf.Sqrt((Mathf.Pow(rb.linearVelocity.x, 2) + Mathf.Pow(rb.linearVelocity.z, 2))) > maxSpeed) {
-            float fallspeed = rb.linearVelocity.y;
-            Vector3 n = rb.linearVelocity.normalized * maxSpeed;
-            rb.linearVelocity = new Vector3(n.x, fallspeed, n.z);
+        Bounds b = capsule.bounds;
+        float radius = b.extents.x * 0.95f;
+        float distance = b.extents.y - radius + 0.12f;
+        // Default is included too: some level blocks live there, and on a frictionless body an
+        // "airborne" block top would feel like ice. Walls never count thanks to the slope limit.
+        int mask = whatIsGround | (1 << 0);
+        if (Physics.SphereCast(b.center, radius, Vector3.down, out RaycastHit hit, distance, mask, QueryTriggerInteraction.Ignore)
+            && Vector3.Angle(hit.normal, Vector3.up) <= maxSlopeAngle)
+        {
+            grounded = true;
+            groundNormal = hit.normal;
+            lastGroundedTime = Time.time;
         }
     }
 
-    /// <summary>
-    /// Find the velocity relative to where the player is looking
-    /// Useful for vectors calculations regarding movement and limiting movement
-    /// </summary>
-    /// <returns></returns>
-    public Vector2 FindVelRelativeToLook() {
-        float lookAngle = orientation.transform.eulerAngles.y;
-        float moveAngle = Mathf.Atan2(rb.linearVelocity.x, rb.linearVelocity.z) * Mathf.Rad2Deg;
+    private void Move()
+    {
+        Vector3 v = rb.linearVelocity;
+        Vector3 horizontal = new Vector3(v.x, 0f, v.z);
+        Vector3 wish = orientation.forward * moveInput.y + orientation.right * moveInput.x;
+        Vector3 target = wish * walkSpeed;
+        float dt = Time.fixedDeltaTime;
 
-        float u = Mathf.DeltaAngle(lookAngle, moveAngle);
-        float v = 90 - u;
-
-        float magnitue = rb.linearVelocity.magnitude;
-        float yMag = magnitue * Mathf.Cos(u * Mathf.Deg2Rad);
-        float xMag = magnitue * Mathf.Cos(v * Mathf.Deg2Rad);
-        
-        return new Vector2(xMag, yMag);
-    }
-
-    private bool IsFloor(Vector3 v) {
-        float angle = Vector3.Angle(Vector3.up, v);
-        return angle < maxSlopeAngle;
-    }
-
-    private bool cancellingGrounded;
-    
-    /// <summary>
-    /// Handle ground detection
-    /// </summary>
-    private void OnCollisionStay(Collision other) {
-        //Make sure we are only checking for walkable layers
-        int layer = other.gameObject.layer;
-        if (whatIsGround != (whatIsGround | (1 << layer))) return;
-
-        //Iterate through every collision in a physics update
-        for (int i = 0; i < other.contactCount; i++) {
-            Vector3 normal = other.contacts[i].normal;
-            //FLOOR
-            if (IsFloor(normal)) {
-                grounded = true;
-                cancellingGrounded = false;
-                normalVector = normal;
-                CancelInvoke(nameof(StopGrounded));
+        if (Time.time >= controlLockUntil)
+        {
+            if (grounded)
+            {
+                float accel = target.sqrMagnitude > 0.01f ? groundAcceleration : groundDeceleration;
+                horizontal = Vector3.MoveTowards(horizontal, target, accel * dt);
+            }
+            else if (target.sqrMagnitude > 0.01f)
+            {
+                // Air: steer toward the input, but never shed speed gained from a jump pad or a fall.
+                float keep = Mathf.Max(horizontal.magnitude, walkSpeed);
+                horizontal = Vector3.ClampMagnitude(Vector3.MoveTowards(horizontal, target, airAcceleration * dt), keep);
             }
         }
 
-        //Invoke ground/wall cancel, since we can't check normals with CollisionExit
-        float delay = 3f;
-        if (!cancellingGrounded) {
-            cancellingGrounded = true;
-            Invoke(nameof(StopGrounded), Time.deltaTime * delay);
+        if (grounded)
+        {
+            // Follow the ground plane so slopes don't launch or float the player.
+            Vector3 along = Vector3.ProjectOnPlane(horizontal, groundNormal);
+            rb.linearVelocity = along.sqrMagnitude > 0.0001f ? along.normalized * horizontal.magnitude : Vector3.zero;
+        }
+        else
+        {
+            rb.linearVelocity = new Vector3(horizontal.x, v.y, horizontal.z);
         }
     }
 
-    private void StopGrounded() {
+    private void TryJump()
+    {
+        bool buffered = Time.time - lastJumpPressTime <= jumpBuffer;
+        bool coyote = Time.time - lastGroundedTime <= coyoteTime;
+        if (!buffered || !coyote || Time.time < groundLockUntil) return;
+
+        Vector3 v = rb.linearVelocity;
+        v.y = Mathf.Sqrt(2f * -Physics.gravity.y * jumpHeight);
+        rb.linearVelocity = v;
+
+        lastJumpPressTime = -1f;
+        lastGroundedTime = -1f;
+        groundLockUntil = Time.time + 0.15f;
+        grounded = false;
+        Sfx.At(Sfx.Variant("sfx_step_concrete_", 5), transform.position + Vector3.down, 0.45f, 0.05f);
+    }
+
+    private void ApplyGravity()
+    {
+        if (grounded) return;
+        Vector3 v = rb.linearVelocity;
+        if (v.y < 0f) rb.AddForce(Physics.gravity * (fallGravityMultiplier - 1f), ForceMode.Acceleration);
+        if (v.y < -maxFallSpeed) rb.linearVelocity = new Vector3(v.x, -maxFallSpeed, v.z);
+    }
+
+    // A step every stride while walking on the ground, and a heavier one when landing after a fall.
+    private void Footsteps()
+    {
+        Vector3 feet = transform.position + Vector3.down;
+        if (grounded)
+        {
+            if (!wasGrounded && airTime > 0.25f)
+            {
+                float impact = Mathf.Clamp01(fallSpeed / 14f);
+                Sfx.At(Sfx.Variant("sfx_step_concrete_", 5), feet, 0.6f + 0.6f * impact, 0.03f);
+                Sfx.At(Sfx.Variant("sfx_cube_impact_", 3), feet, 0.35f * impact, 0.05f);
+                strideTravel = 0f;
+            }
+            airTime = 0f;
+            fallSpeed = 0f;
+
+            Vector3 v = rb.linearVelocity; v.y = 0f;
+            strideTravel += v.magnitude * Time.fixedDeltaTime;
+            if (strideTravel >= strideLength)
+            {
+                strideTravel = 0f;
+                Sfx.At(Sfx.Variant("sfx_step_concrete_", 5), feet, Mathf.Lerp(0.5f, 0.9f, v.magnitude / walkSpeed), 0.06f);
+            }
+        }
+        else
+        {
+            airTime += Time.fixedDeltaTime;
+            fallSpeed = Mathf.Max(fallSpeed, -rb.linearVelocity.y);
+        }
+        wasGrounded = grounded;
+    }
+
+    // ---- used by other systems
+
+    // Launch pads: set the velocity outright and hold steering off while the arc plays out.
+    public void Launch(Vector3 velocity, float noControlTime)
+    {
+        rb.linearVelocity = velocity;
+        controlLockUntil = Time.time + noControlTime;
+        groundLockUntil = Time.time + 0.2f;
+        lastGroundedTime = -1f;
         grounded = false;
     }
-    
+
     public void Teleport(Vector3 teleportPos)
     {
+        rb.position = teleportPos;
         transform.position = teleportPos;
+        rb.linearVelocity = Vector3.zero;
     }
 }

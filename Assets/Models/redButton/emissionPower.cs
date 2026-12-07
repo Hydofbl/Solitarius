@@ -1,19 +1,16 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class emissionPower : MonoBehaviour
 {
     public Material redButtonMat;
 
-   void EmisPowerOn()
+    private void Awake()
     {
-        redButtonMat.SetFloat("_emisPower", 1);
+        redButtonMat = MaterialUtil.Instance(this, redButtonMat);
     }
 
-    void EmisPowerOff()
+    public void SetLit(bool lit)
     {
-        redButtonMat.SetFloat("_emisPower", 0);
+        redButtonMat.SetFloat("_emisPower", lit ? 1 : 0);
     }
 }
-

@@ -6,8 +6,14 @@ public class socketEffect : MonoBehaviour
 {
 
     public Material socketMat;
-    // Start is called before the first frame update
-   void EmisPowerOn()
+
+    private void Awake()
+    {
+        socketMat = MaterialUtil.Instance(this, socketMat);
+    }
+
+    // Called by animation events on the ballSocket clips.
+    void EmisPowerOn()
     {
         socketMat.SetFloat("_socketPower", 5f);
     }

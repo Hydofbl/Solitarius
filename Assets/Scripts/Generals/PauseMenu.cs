@@ -8,6 +8,7 @@ public class PauseMenu : MonoBehaviour
     private void Awake()
     {
         Time.timeScale = 1f;
+        GameManager.isGamePaused = false;
     }
 
     private void Update()
@@ -35,7 +36,7 @@ public class PauseMenu : MonoBehaviour
 
     public void RestartLevel()
     {
-        SceneManager.LoadScene("GameScene");
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     public void GoMainMenu()

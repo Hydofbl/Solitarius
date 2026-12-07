@@ -6,7 +6,6 @@ public class radialEnergy : MonoBehaviour
 {
 
     public Material radialMat;
-    float offset;
     
     // Start is called before the first frame update
     void Start()
@@ -17,7 +16,6 @@ public class radialEnergy : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        offset = radialMat.GetFloat("_energyRadial");
-        radialMat.SetFloat("_energyRadial", offset + Time.deltaTime );
+        radialMat.SetFloat("_energyRadial", Time.timeSinceLevelLoad);
     }
 }

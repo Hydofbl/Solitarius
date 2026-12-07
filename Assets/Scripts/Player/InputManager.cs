@@ -48,6 +48,7 @@ public class InputManager : MonoBehaviour {
 
     void StartFiring()
     {
+        if (GameManager.isGamePaused) return;
         fireCoroutine = StartCoroutine(gun.FireTeleport());
     }
 
@@ -60,6 +61,7 @@ public class InputManager : MonoBehaviour {
 
     void StartPickingUp()
     {
+        if (GameManager.isGamePaused) return;
         gun.PickUp();
     }
 

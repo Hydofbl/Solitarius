@@ -6,7 +6,6 @@ public class energyBall : MonoBehaviour
 {
 
     public Material ballNoise;
-    float offset;
     
     // Start is called before the first frame update
     void Start()
@@ -17,7 +16,6 @@ public class energyBall : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        offset = ballNoise.GetFloat("_ballTime");
-        ballNoise.SetFloat("_ballTime", offset + Time.deltaTime );
+        ballNoise.SetFloat("_ballTime", Time.timeSinceLevelLoad);
     }
 }

@@ -6,7 +6,6 @@ public class socketEffect : MonoBehaviour
 {
 
     public Material socketMat;
-    float offset;
     // Start is called before the first frame update
    void EmisPowerOn()
     {
@@ -20,8 +19,7 @@ public class socketEffect : MonoBehaviour
 
     private void Update()
     {
-        offset = socketMat.GetFloat("_socketTime");
-        socketMat.SetFloat("_socketTime", offset + Time.deltaTime);
+        socketMat.SetFloat("_socketTime", Time.timeSinceLevelLoad);
     }
 }
 

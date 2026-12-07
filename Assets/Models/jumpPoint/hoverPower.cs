@@ -6,7 +6,6 @@ public class HoverPower : MonoBehaviour
 {
     public Material hoverMat;
     public Material hoverEffect;
-    float offset;
 
     [SerializeField] private GameObject[] doorActivatorsGO;
     public bool isActive;
@@ -18,8 +17,7 @@ public class HoverPower : MonoBehaviour
 
     private void Update()
     {
-        offset = hoverEffect.GetFloat("_hoverEffectTime");
-        hoverEffect.SetFloat("_hoverEffectTime", offset + Time.deltaTime);
+        hoverEffect.SetFloat("_hoverEffectTime", Time.timeSinceLevelLoad);
     }
 
     public void CheckIsActive()
@@ -55,7 +53,6 @@ public class HoverPower : MonoBehaviour
         return true;
     }
 
-    // Hatalý çalýþyor. EmisPowerOff çaðýrýldýktan hemen sonra bu da çaðrýlýyor.
     void EmisPowerOn()
     {
         hoverEffect.SetFloat("_hoverEffectEmis", 1.5f);

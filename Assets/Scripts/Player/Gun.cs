@@ -1,6 +1,5 @@
 ﻿using UnityEngine;
 using System.Collections;
-using System.Threading;
 using UnityEngine.UI;
 
 public class Gun : MonoBehaviour {
@@ -43,10 +42,7 @@ public class Gun : MonoBehaviour {
     [SerializeField] private float pickupForce = 150.0f;
 
 
-    float xScreen = Screen.width / 2;
-    float yScreen = Screen.height / 2;
-
-    Ray ray => cam.ScreenPointToRay(new Vector3(xScreen, yScreen, 0));
+    Ray ray => cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
 
     private void Awake ()
     {
@@ -204,6 +200,7 @@ public class Gun : MonoBehaviour {
         }
         print("reloading...");
         yield return reloadWait;
+        if (heldObj != null) yield break; // dropping the cube re-enables teleport
         canTeleport = true;
 
         ChangeMatColor(mRTeleport, Color.green);
@@ -225,7 +222,7 @@ public class Gun : MonoBehaviour {
         {
             heldRB = pickObj.GetComponent<Rigidbody>();
             heldRB.useGravity = false;
-            heldRB.drag = 10;
+            heldRB.linearDamping = 10;
             heldRB.constraints = RigidbodyConstraints.FreezeRotation;
 
             heldRB.transform.parent = holdArea;
@@ -245,7 +242,7 @@ public class Gun : MonoBehaviour {
     void DropObject()
     {
         heldRB.useGravity = true;
-        heldRB.drag = 1;
+        heldRB.linearDamping = 1;
         heldRB.constraints = RigidbodyConstraints.None;
 
         heldObj.transform.parent = null;

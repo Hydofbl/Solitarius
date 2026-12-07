@@ -91,8 +91,9 @@ public class PlayerMovement : MonoBehaviour
     public void ReceiveMouseInput(Vector2 delta)
     {
         if (Paused) return;
-        yaw += delta.x * lookSensitivity;
-        pitch = Mathf.Clamp(pitch - delta.y * lookSensitivity, -89f, 89f);
+        float s = lookSensitivity * GameSettings.Sensitivity;
+        yaw += delta.x * s;
+        pitch = Mathf.Clamp(pitch - delta.y * s, -89f, 89f);
         ApplyLook();
     }
 

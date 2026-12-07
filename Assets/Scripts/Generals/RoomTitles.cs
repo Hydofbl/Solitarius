@@ -9,6 +9,8 @@ public class RoomTitles : MonoBehaviour
     {
         public Transform level;
         public string title;
+        [Tooltip("Control hint shown under the title on first entry. Rich text allowed.")]
+        [TextArea] public string hint;
     }
 
     [SerializeField] private Room[] rooms;
@@ -43,7 +45,7 @@ public class RoomTitles : MonoBehaviour
             Bounds b = areas[i];
             if (pos.x < b.min.x || pos.x > b.max.x || pos.z < b.min.z || pos.z > b.max.z) continue;
             shown = i;
-            ScreenOverlay.ShowTitle("LEVEL " + (i + 1), rooms[i].title);
+            ScreenOverlay.ShowTitle("LEVEL " + (i + 1), rooms[i].title, rooms[i].hint);
             return;
         }
     }

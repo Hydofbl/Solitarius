@@ -12351,12 +12351,16 @@ MonoBehaviour:
   rooms:
   - level: {fileID: 1039892383}
     title: THE KEY
+    hint: '<color=#BFE6FF>RIGHT CLICK</color> a socket to take its key ball, then an empty socket to send it in'
   - level: {fileID: 573657374}
     title: WEIGHT
+    hint: '<color=#BFE6FF>RIGHT CLICK</color> a cube to carry it, again to drop it on a plate'
   - level: {fileID: 804478674}
     title: BLINK
+    hint: 'When the crosshair turns green, <color=#BFE6FF>LEFT CLICK</color> to teleport there'
   - level: {fileID: 1644119300}
     title: ASCENT
+    hint: 'Fill the socket that powers the jump ring, then step onto the ring'
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

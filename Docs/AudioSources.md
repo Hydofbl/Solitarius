@@ -21,6 +21,7 @@ onay -19/-21, gezinme -21/-23, ayak sesi -29.5, müzik -20 LUFS (integrated), od
 | sfx_cube_grab / release | Kenney Sci-Fi forceField_000 (+ Buzz27, -14 dB) / forceField_001 | CC0 + Sonniss |
 | sfx_cube_impact_01..03 | Kenney impactMetal_medium_000 / _001 / ESM HD Game Materials file impact; altlarında Noisery Thud vuruş 3 / 4 / 5 | CC0 + Sonniss |
 | sfx_jump_ring | 344 Audio AEROJet Blast Off Clean (ateşleme) + Wind Rush Whoosh | Sonniss GDC 2026 |
+| sfx_ui_hover / sfx_ui_click | 344 Audio Car Foley climate dial tık / InMotionAudio USA Hotel LightSwitch On05 (kısaltılmış) | Sonniss GDC 2026 |
 | sfx_step_concrete_01..05 | Kenney Impact footstep_concrete_000..004 (düz kayıt) | CC0 |
 | amb_roomtone_ship_loop | Cinematic Sound Design, Sci-Fi Drones: Roomtone Space Ship Interior Muted | Sonniss GDC 2026 |
 | stg_level_complete, mus_ambient_loop | yalnızca sentez | — |

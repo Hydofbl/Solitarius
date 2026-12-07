@@ -14,9 +14,9 @@ public class ScreenOverlay : MonoBehaviour
     static ScreenOverlay instance;
 
     Image black;
-    TextMeshProUGUI kicker, title;
-    CanvasGroup titleGroup;
-    Coroutine titleRoutine;
+    TextMeshProUGUI kicker, title, hint, endKicker, endTitle, endLine;
+    CanvasGroup titleGroup, hintGroup, endGroup;
+    Coroutine titleRoutine, hintRoutine;
     bool loading;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -57,6 +57,39 @@ public class ScreenOverlay : MonoBehaviour
 
         kicker = Label(group.transform, "Kicker", 26f, 0.55f, 1f, new Color(0.75f, 0.9f, 1f, 0.75f), 18f);
         title = Label(group.transform, "Name", 72f, 0f, 0.55f, Color.white, 14f);
+        Outline(kicker); Outline(title);
+
+        // Control hint in the lower third, clear of the crosshair.
+        hintGroup = Group("Hint", 0.13f, 0.2f);
+        hint = Label(hintGroup.transform, "Text", 28f, 0f, 1f, new Color(1f, 1f, 1f, 0.92f), 3f);
+        Outline(hint);
+
+        // End card, centred on black.
+        endGroup = Group("Ending", 0.38f, 0.66f);
+        endKicker = Label(endGroup.transform, "Kicker", 26f, 0.72f, 1f, new Color(0.75f, 0.9f, 1f, 0.75f), 18f);
+        endTitle = Label(endGroup.transform, "Name", 88f, 0.3f, 0.72f, Color.white, 18f);
+        endLine = Label(endGroup.transform, "Line", 26f, 0f, 0.28f, new Color(1f, 1f, 1f, 0.7f), 6f);
+    }
+
+    CanvasGroup Group(string name, float yMin, float yMax)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(transform, false);
+        var r = (RectTransform)go.transform;
+        r.anchorMin = new Vector2(0f, yMin);
+        r.anchorMax = new Vector2(1f, yMax);
+        r.offsetMin = r.offsetMax = Vector2.zero;
+        var g = go.AddComponent<CanvasGroup>();
+        g.alpha = 0f;
+        g.blocksRaycasts = false;
+        return g;
+    }
+
+    // Thin dark edge so text stays readable over bright bloom and moving geometry.
+    static void Outline(TextMeshProUGUI text)
+    {
+        text.outlineWidth = 0.18f;
+        text.outlineColor = new Color32(0, 0, 0, 160);
     }
 
     static TextMeshProUGUI Label(Transform parent, string name, float size, float yMin, float yMax, Color color, float spacing)
@@ -86,7 +119,8 @@ public class ScreenOverlay : MonoBehaviour
     {
         loading = false;
         if (titleRoutine != null) StopCoroutine(titleRoutine);
-        titleGroup.alpha = 0f;
+        if (hintRoutine != null) StopCoroutine(hintRoutine);
+        titleGroup.alpha = hintGroup.alpha = endGroup.alpha = 0f;
         StartCoroutine(FadeBlack(1f, 0f, FadeInTime));
     }
 
@@ -124,11 +158,61 @@ public class ScreenOverlay : MonoBehaviour
         black.color = new Color(0f, 0f, 0f, to);
     }
 
-    public static void ShowTitle(string kickerText, string titleText)
+    public static void ShowTitle(string kickerText, string titleText, string hintText = null)
     {
         if (instance == null) return;
         if (instance.titleRoutine != null) instance.StopCoroutine(instance.titleRoutine);
         instance.titleRoutine = instance.StartCoroutine(instance.TitleRoutine(kickerText, titleText));
+        if (!string.IsNullOrEmpty(hintText)) ShowHint(hintText, 1.2f);
+    }
+
+    // A short control hint that stays long enough to read and try out.
+    public static void ShowHint(string text, float delay = 0f)
+    {
+        if (instance == null) return;
+        if (instance.hintRoutine != null) instance.StopCoroutine(instance.hintRoutine);
+        instance.hintRoutine = instance.StartCoroutine(instance.HintRoutine(text, delay));
+    }
+
+    IEnumerator HintRoutine(string text, float delay)
+    {
+        if (hintGroup.alpha > 0f)
+            for (float a = hintGroup.alpha; a > 0f; a -= Time.unscaledDeltaTime / 0.2f) { hintGroup.alpha = a; yield return null; }
+        hintGroup.alpha = 0f;
+        yield return new WaitForSecondsRealtime(delay);
+        hint.text = text;
+        for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime) { hintGroup.alpha = t / 0.5f; yield return null; }
+        hintGroup.alpha = 1f;
+        yield return new WaitForSecondsRealtime(6f);
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime) { hintGroup.alpha = 1f - t; yield return null; }
+        hintGroup.alpha = 0f;
+        hintRoutine = null;
+    }
+
+    // Game over screen: fade to black, hold an end card, then load.
+    public static void EndAndLoad(int buildIndex, string kickerText, string titleText, string line)
+    {
+        if (instance == null) { SceneManager.LoadScene(buildIndex); return; }
+        if (instance.loading) return;
+        instance.loading = true;
+        instance.StartCoroutine(instance.EndRoutine(buildIndex, kickerText, titleText, line));
+    }
+
+    IEnumerator EndRoutine(int buildIndex, string kickerText, string titleText, string line)
+    {
+        if (titleRoutine != null) StopCoroutine(titleRoutine);
+        if (hintRoutine != null) StopCoroutine(hintRoutine);
+        titleGroup.alpha = hintGroup.alpha = 0f;
+        yield return FadeBlack(black.color.a, 1f, 1.4f);
+        endKicker.text = kickerText;
+        endTitle.text = titleText;
+        endLine.text = line;
+        for (float t = 0f; t < 1.2f; t += Time.unscaledDeltaTime) { endGroup.alpha = t / 1.2f; yield return null; }
+        endGroup.alpha = 1f;
+        yield return new WaitForSecondsRealtime(4.5f);
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime) { endGroup.alpha = 1f - t; yield return null; }
+        endGroup.alpha = 0f;
+        SceneManager.LoadScene(buildIndex);
     }
 
     IEnumerator TitleRoutine(string kickerText, string titleText)

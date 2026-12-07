@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+  </head>
+  <body>
+    <canvas id="unity-canvas" width={{{ WIDTH }}} height={{{ HEIGHT }}} tabindex="-1"></canvas>
+
+    <!-- A room from the game sits in the dark and its lights come up as the build loads. -->
+    <div id="loading">
+      <img id="room" src="TemplateData/loading.jpg" alt="">
+      <div id="card">
+        <div id="status">Restoring power 0%</div>
+        <h1>Solitarius</h1>
+      </div>
+      <div id="hint"><span class="key">Click</span> grab the mouse<span class="gap"></span><span class="key">Esc</span> pause</div>
+    </div>
+
+    <div id="banner"></div>
+
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var loading = document.querySelector("#loading");
+      var room = document.querySelector("#room");
+      var statusText = document.querySelector("#status");
+      var banner = document.querySelector("#banner");
+
+      // Warnings fade after a few seconds; errors stay.
+      function showBanner(msg, type) {
+        var div = document.createElement("div");
+        div.innerHTML = msg;
+        if (type == "error") div.className = "error";
+        else setTimeout(function () { banner.removeChild(div); }, 5000);
+        banner.appendChild(div);
+      }
+
+      function setLight(level) {
+        room.style.filter = "brightness(" + level + ")";
+      }
+
+      // The lamps come on the way they do in the game: a couple of flickers, then full.
+      function lightsOn(then) {
+        room.style.transition = "none";
+        var steps = [[1, 0], [0.35, 90], [1, 160], [0.55, 260], [1, 330]];
+        steps.forEach(function (s) {
+          setTimeout(function () { setLight(s[0]); }, s[1]);
+        });
+        setTimeout(then, 900);
+      }
+
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        var meta = document.createElement("meta");
+        meta.name = "viewport";
+        meta.content = "width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes";
+        document.head.appendChild(meta);
+        document.querySelector("#hint").textContent = "Solitarius needs a mouse and keyboard.";
+      }
+
+      var config = {
+        arguments: [],
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+        workerUrl: "Build/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: showBanner,
+      };
+
+      var script = document.createElement("script");
+      script.src = "Build/{{{ LOADER_FILENAME }}}";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          // Emergency-dim while loading; the full light is saved for the end.
+          setLight(0.05 + 0.4 * progress);
+          statusText.textContent = "Restoring power " + Math.round(progress * 100) + "%";
+        }).then(function () {
+          statusText.textContent = "Power restored";
+          lightsOn(function () {
+            loading.classList.add("done");
+            canvas.focus();
+          });
+        }).catch(function (message) {
+          statusText.textContent = "Could not start";
+          showBanner(message, "error");
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

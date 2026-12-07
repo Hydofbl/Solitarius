@@ -53,8 +53,12 @@ public static class Sfx
         src.minDistance = 3f;
         src.maxDistance = 60f;
         src.Play();
-        Object.Destroy(go, clip.length / src.pitch + 0.1f);
+        Object.Destroy(go, Length(clip) / src.pitch + 0.1f);
     }
+
+    // In a browser build a clip that is still loading reports no length yet; keep it long enough instead.
+    const float LongestClip = 8f;
+    static float Length(AudioClip clip) => clip.loadState == AudioDataLoadState.Loaded ? clip.length : LongestClip;
 
     // Picks one of several recorded variants, e.g. Variant("sfx_step_concrete_", 5) -> "..._03".
     static int lastVariant = -1;
@@ -70,6 +74,13 @@ public static class Sfx
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void StartBeds()
     {
+        // Load every effect up front: in the browser a clip otherwise loads on its first play and starts late.
+        foreach (AudioClip clip in Resources.LoadAll<AudioClip>("Sfx"))
+        {
+            cache[clip.name] = clip;
+            clip.LoadAudioData();
+        }
+
         var go = new GameObject("Music");
         Object.DontDestroyOnLoad(go);
         AudioSource music = Loop(go, MusicClip, MusicVolume);

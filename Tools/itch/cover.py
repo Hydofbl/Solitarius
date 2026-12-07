@@ -32,6 +32,4 @@ im = Image.composite(Image.new("RGB", im.size, (0, 0, 0)), im, shadow.filter(Ima
 d = ImageDraw.Draw(im); cx = x
 for c in title:
     d.text((cx, y), c, font=font, fill=(240, 242, 245), stroke_width=int(1.5 * K), stroke_fill=(240, 242, 245)); cx += d.textlength(c, font=font) + spacing
-# accent rule above the title, in the menu's light blue
-d.rectangle([x, y - 20 * K, x + 64 * K, y - 17 * K], fill=(191, 230, 255))
 im.resize((W, H), Image.LANCZOS).save(out)

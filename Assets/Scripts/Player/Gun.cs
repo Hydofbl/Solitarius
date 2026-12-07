@@ -8,6 +8,7 @@ public class Gun : MonoBehaviour {
     Transform camTransform => cam.transform;
     [SerializeField] PlayerMovement playerMovement;
     [SerializeField] Image crosshair;
+    Crosshair reticle;
     [Header("LayerMasks")]
     [SerializeField] private string teleportableLayerName;
     [SerializeField] private string pullableObjectLayer;
@@ -50,8 +51,9 @@ public class Gun : MonoBehaviour {
 
     private void Start()
     {
+        if (crosshair != null) reticle = crosshair.gameObject.AddComponent<Crosshair>();
         ChangeMatColor(mRPickup, Color.white);
-        ChangeMatColor(mRTeleport, Color.green);
+        ChangeMatColor(mRTeleport, UiKit.Ready);
         canTeleport = true;
         canGetKeyBall = true;
         isHoldingObject = false;
@@ -65,17 +67,17 @@ public class Gun : MonoBehaviour {
             MoveObject();
         }
 
-        // Blue: something to pick up. Green: a wall the teleport shot would land on.
-        Color aim = Color.white;
+        // Ring: something to grab within reach. Corners: a surface the teleport shot would land on.
+        Crosshair.State aim = Crosshair.State.Idle;
         if (Physics.Raycast(camTransform.position, ray.direction, out RaycastHit hit, range))
         {
             int layer = hit.collider.gameObject.layer;
             if (layer == LayerMask.NameToLayer(pullableObjectLayer) && hit.distance <= pickupRange)
-                aim = Color.blue;
+                aim = Crosshair.State.Grab;
             else if (layer == LayerMask.NameToLayer(teleportableLayerName) && canTeleport)
-                aim = Color.green;
+                aim = Crosshair.State.Teleport;
         }
-        crosshair.color = aim;
+        if (reticle != null) reticle.Set(aim);
     }
 
     public void ShootTeleport ()
@@ -88,7 +90,7 @@ public class Gun : MonoBehaviour {
             {
                 Debug.Log("Hit Teleportable");
                 playerMovement.Teleport(hit.point + hit.normal * offsetDistance);
-                ChangeMatColor(mRTeleport, Color.red);
+                ChangeMatColor(mRTeleport, UiKit.Blocked);
                 Sfx.UI("sfx_teleport");
                 StartCoroutine(FovKick());
             }
@@ -137,14 +139,14 @@ public class Gun : MonoBehaviour {
                         canTeleport = false;
                         isHoldingObject = true;
 
-                        ChangeMatColor(mRTeleport, Color.red);
+                        ChangeMatColor(mRTeleport, UiKit.Blocked);
                     }
                     else if (hitObj.CompareTag("KeyBall") && canGetKeyBall)
                     {
                         // Get Keyball from ground
                         canGetKeyBall = false;
                         Sfx.UI("sfx_key_take", 0.8f);
-                        ChangeMatColor(mRPickup, Color.blue);
+                        ChangeMatColor(mRPickup, UiKit.Accent);
                         Destroy(hitObj);
                         isHoldingObject = true;
                         // Set Animations
@@ -156,7 +158,7 @@ public class Gun : MonoBehaviour {
                         {
                             // Get Keyball
                             canGetKeyBall = false;
-                            ChangeMatColor(mRPickup, Color.blue);
+                            ChangeMatColor(mRPickup, UiKit.Accent);
                             keyHoleScr.getKeyBall();
                             isHoldingObject = true;
                         }
@@ -176,7 +178,7 @@ public class Gun : MonoBehaviour {
             canTeleport = true;
             isHoldingObject = false;
 
-            ChangeMatColor(mRTeleport, Color.green);
+            ChangeMatColor(mRTeleport, UiKit.Ready);
         }
         GunBallHolderAnim.SetBool("isHoldingObject", isHoldingObject);
     }
@@ -222,7 +224,7 @@ public class Gun : MonoBehaviour {
         if (heldObj != null) yield break; // dropping the cube re-enables teleport
         canTeleport = true;
 
-        ChangeMatColor(mRTeleport, Color.green);
+        ChangeMatColor(mRTeleport, UiKit.Ready);
         print("finished reloading");
         yield return null;
     }

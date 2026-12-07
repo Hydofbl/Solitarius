@@ -12350,17 +12350,65 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rooms:
   - level: {fileID: 1039892383}
-    title: THE KEY
-    hint: '<color=#BFE6FF>RIGHT CLICK</color> a socket to take its key ball, then an empty socket to send it in'
+    title: The Key
+    hint: '[Right mouse]  take a key ball from a socket, then send it into an empty one'
   - level: {fileID: 573657374}
-    title: WEIGHT
-    hint: '<color=#BFE6FF>RIGHT CLICK</color> a cube to carry it, again to drop it on a plate'
+    title: Weight
+    hint: '[Right mouse]  carry a cube, and again to set it down on a plate'
   - level: {fileID: 804478674}
-    title: BLINK
-    hint: 'When the crosshair turns green, <color=#BFE6FF>LEFT CLICK</color> to teleport there'
+    title: Blink
+    hint: '[Left mouse]  teleport where the crosshair shows green corners'
   - level: {fileID: 1644119300}
-    title: ASCENT
+    title: Ascent
     hint: 'Fill the socket that powers the jump ring, then step onto the ring'
+--- !u!1 &1700000121
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1700000122}
+  - component: {fileID: 1700000123}
+  m_Layer: 0
+  m_Name: TitleScreen
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1700000122
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000121}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1700000123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f53e7b8f62341b59947a347611f1460, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  shotOverride: {fileID: 0}
+  shotFov: 50
+  driftPeriod: 40
+  glideTime: 1.8
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -12373,3 +12421,4 @@ SceneRoots:
   - {fileID: 1600919777}
   - {fileID: 1700000102}
   - {fileID: 1700000112}
+  - {fileID: 1700000122}

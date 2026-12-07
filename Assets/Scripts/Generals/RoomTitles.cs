@@ -9,7 +9,7 @@ public class RoomTitles : MonoBehaviour
     {
         public Transform level;
         public string title;
-        [Tooltip("Control hint shown under the title on first entry. Rich text allowed.")]
+        [Tooltip("Control hint shown on first entry. [Right mouse] style brackets become key caps.")]
         [TextArea] public string hint;
     }
 
@@ -37,7 +37,7 @@ public class RoomTitles : MonoBehaviour
 
     private void Check()
     {
-        if (player == null) return;
+        if (player == null || TitleScreen.Active) return;
         Vector3 pos = player.position;
         // Later rooms win, and a title is shown only when the player reaches a room further than before.
         for (int i = rooms.Length - 1; i > shown; i--)
@@ -45,7 +45,7 @@ public class RoomTitles : MonoBehaviour
             Bounds b = areas[i];
             if (pos.x < b.min.x || pos.x > b.max.x || pos.z < b.min.z || pos.z > b.max.z) continue;
             shown = i;
-            ScreenOverlay.ShowTitle("LEVEL " + (i + 1), rooms[i].title, rooms[i].hint);
+            ScreenOverlay.ShowTitle("Level " + (i + 1), rooms[i].title, rooms[i].hint);
             return;
         }
     }

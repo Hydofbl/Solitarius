@@ -95,6 +95,9 @@ O anın ödülü ikinci halka yolculuğu ve geri dönüştü. Çatı boş kalır
 
 ## Genel
 
-- **Tutorial sahnesi:** Build listesinden çıkarıldı (dosya projede duruyor). Ana menüde tek "Play"
-  düğmesi var ve GameScene'i açıyor. L1–L3 mekanikleri zaten öğretiyor.
+- **Tutorial sahnesi:** Build listesinden çıkarıldı (dosya projede duruyor). L1–L3 mekanikleri zaten öğretiyor;
+  her odaya ilk girişte bir kontrol ipucu çıkıyor.
+- **Başlık ekranı:** Ayrı menü sahnesi yok. GameScene açılışta oyuncunun kamerasıyla L1'i yukarıdan gösteriyor
+  (`TitleScreen`); Play kamerayı oyuncunun gözüne indirip kontrolü veriyor. Açı otomatik bulunuyor, istenirse
+  `TitleScreen > Shot Override` alanına bir boş obje verilerek elle seçilebilir.
 - **L1'deki küp:** Kasaların yanında amaçsız duruyor. Zararsız, oyuncuya "al" tuşunu denetiyor. Kalabilir.

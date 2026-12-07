@@ -14,7 +14,8 @@ public class ScreenOverlay : MonoBehaviour
     static ScreenOverlay instance;
 
     Image black;
-    TextMeshProUGUI kicker, title, hint, endKicker, endTitle, endLine;
+    TextMeshProUGUI levelLabel, levelName, hint, endTitle, endLine, endNote;
+    RectTransform levelCard;
     CanvasGroup titleGroup, hintGroup, endGroup;
     Coroutine titleRoutine, hintRoutine;
     bool loading;
@@ -31,88 +32,43 @@ public class ScreenOverlay : MonoBehaviour
 
     void Build()
     {
-        var canvas = gameObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 1000;
-        var scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        var root = UiKit.ScreenCanvas(transform, "Overlay", 1000, out CanvasGroup rootGroup).transform;
+        rootGroup.blocksRaycasts = false;
+        rootGroup.interactable = false;
 
-        black = new GameObject("Fade", typeof(RectTransform)).AddComponent<Image>();
-        black.transform.SetParent(transform, false);
-        Stretch(black.rectTransform);
-        black.color = Color.black;
-        black.raycastTarget = false;
+        black = UiKit.NewImage(root, "Fade", Color.black);
+        UiKit.Stretch(black.rectTransform);
 
-        var group = new GameObject("Title", typeof(RectTransform));
-        group.transform.SetParent(transform, false);
-        var groupRect = (RectTransform)group.transform;
-        groupRect.anchorMin = new Vector2(0f, 0.62f);
-        groupRect.anchorMax = new Vector2(1f, 0.82f);
-        groupRect.offsetMin = groupRect.offsetMax = Vector2.zero;
-        titleGroup = group.AddComponent<CanvasGroup>();
-        titleGroup.alpha = 0f;
-        titleGroup.blocksRaycasts = false;
+        // Level card in the lower-left corner, out of the way of the room the player is looking at.
+        levelCard = UiKit.Area(root, "Level", Vector2.zero, new Vector2(UiKit.ColumnX, 132f), new Vector2(900f, 90f));
+        titleGroup = Group(levelCard);
+        levelLabel = UiKit.Label(UiKit.Area(levelCard, "Number", Vector2.up, Vector2.zero, new Vector2(900f, 28f)),
+            "", UiKit.Small, new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0.9f));
+        levelName = UiKit.Label(UiKit.Area(levelCard, "Name", Vector2.up, new Vector2(0f, -28f), new Vector2(900f, 60f)),
+            "", UiKit.Heading, UiKit.Text);
 
-        kicker = Label(group.transform, "Kicker", 26f, 0.55f, 1f, new Color(0.75f, 0.9f, 1f, 0.75f), 18f);
-        title = Label(group.transform, "Name", 72f, 0f, 0.55f, Color.white, 14f);
-        Outline(kicker); Outline(title);
+        // Control hint, bottom centre.
+        var hintArea = UiKit.Area(root, "Hint", new Vector2(0.5f, 0f), new Vector2(0f, 72f), new Vector2(1400f, 44f));
+        hintGroup = Group(hintArea);
+        hint = UiKit.Label(hintArea, "", UiKit.Body, UiKit.Text, align: TextAlignmentOptions.Bottom);
 
-        // Control hint in the lower third, clear of the crosshair.
-        hintGroup = Group("Hint", 0.13f, 0.2f);
-        hint = Label(hintGroup.transform, "Text", 28f, 0f, 1f, new Color(1f, 1f, 1f, 0.92f), 3f);
-        Outline(hint);
-
-        // End card, centred on black.
-        endGroup = Group("Ending", 0.38f, 0.66f);
-        endKicker = Label(endGroup.transform, "Kicker", 26f, 0.72f, 1f, new Color(0.75f, 0.9f, 1f, 0.75f), 18f);
-        endTitle = Label(endGroup.transform, "Name", 88f, 0.3f, 0.72f, Color.white, 18f);
-        endLine = Label(endGroup.transform, "Line", 26f, 0f, 0.28f, new Color(1f, 1f, 1f, 0.7f), 6f);
+        // End card, centred on black: the same title as the title screen, then the run time.
+        var endArea = UiKit.Area(root, "Ending", new Vector2(0.5f, 0.5f), new Vector2(0f, 110f), new Vector2(1400f, 240f));
+        endGroup = Group(endArea);
+        endTitle = UiKit.Label(UiKit.Area(endArea, "Name", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1400f, 110f)),
+            "", UiKit.Display, Color.white, true, TextAlignmentOptions.Top, 4f);
+        endLine = UiKit.Label(UiKit.Area(endArea, "Line", new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(1400f, 40f)),
+            "", UiKit.Body, UiKit.Text, align: TextAlignmentOptions.Top);
+        endNote = UiKit.Label(UiKit.Area(endArea, "Note", new Vector2(0.5f, 1f), new Vector2(0f, -178f), new Vector2(1400f, 30f)),
+            "", UiKit.Small, UiKit.TextDim, align: TextAlignmentOptions.Top);
     }
 
-    CanvasGroup Group(string name, float yMin, float yMax)
+    static CanvasGroup Group(RectTransform r)
     {
-        var go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(transform, false);
-        var r = (RectTransform)go.transform;
-        r.anchorMin = new Vector2(0f, yMin);
-        r.anchorMax = new Vector2(1f, yMax);
-        r.offsetMin = r.offsetMax = Vector2.zero;
-        var g = go.AddComponent<CanvasGroup>();
+        var g = r.gameObject.AddComponent<CanvasGroup>();
         g.alpha = 0f;
         g.blocksRaycasts = false;
         return g;
-    }
-
-    // Thin dark edge so text stays readable over bright bloom and moving geometry.
-    static void Outline(TextMeshProUGUI text)
-    {
-        text.outlineWidth = 0.18f;
-        text.outlineColor = new Color32(0, 0, 0, 160);
-    }
-
-    static TextMeshProUGUI Label(Transform parent, string name, float size, float yMin, float yMax, Color color, float spacing)
-    {
-        var text = new GameObject(name, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-        text.transform.SetParent(parent, false);
-        var r = text.rectTransform;
-        r.anchorMin = new Vector2(0f, yMin);
-        r.anchorMax = new Vector2(1f, yMax);
-        r.offsetMin = r.offsetMax = Vector2.zero;
-        text.alignment = TextAlignmentOptions.Center;
-        text.fontSize = size;
-        text.characterSpacing = spacing;
-        text.color = color;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    static void Stretch(RectTransform r)
-    {
-        r.anchorMin = Vector2.zero;
-        r.anchorMax = Vector2.one;
-        r.offsetMin = r.offsetMax = Vector2.zero;
     }
 
     void OnSceneLoaded()
@@ -158,11 +114,11 @@ public class ScreenOverlay : MonoBehaviour
         black.color = new Color(0f, 0f, 0f, to);
     }
 
-    public static void ShowTitle(string kickerText, string titleText, string hintText = null)
+    public static void ShowTitle(string label, string titleText, string hintText = null)
     {
         if (instance == null) return;
         if (instance.titleRoutine != null) instance.StopCoroutine(instance.titleRoutine);
-        instance.titleRoutine = instance.StartCoroutine(instance.TitleRoutine(kickerText, titleText));
+        instance.titleRoutine = instance.StartCoroutine(instance.TitleRoutine(label, titleText));
         if (!string.IsNullOrEmpty(hintText)) ShowHint(hintText, 1.2f);
     }
 
@@ -180,7 +136,7 @@ public class ScreenOverlay : MonoBehaviour
             for (float a = hintGroup.alpha; a > 0f; a -= Time.unscaledDeltaTime / 0.2f) { hintGroup.alpha = a; yield return null; }
         hintGroup.alpha = 0f;
         yield return new WaitForSecondsRealtime(delay);
-        hint.text = text;
+        hint.text = UiKit.KeyCaps(text);
         for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime) { hintGroup.alpha = t / 0.5f; yield return null; }
         hintGroup.alpha = 1f;
         yield return new WaitForSecondsRealtime(6f);
@@ -190,23 +146,23 @@ public class ScreenOverlay : MonoBehaviour
     }
 
     // Game over screen: fade to black, hold an end card, then load.
-    public static void EndAndLoad(int buildIndex, string kickerText, string titleText, string line)
+    public static void EndAndLoad(int buildIndex, string titleText, string line, string note)
     {
         if (instance == null) { SceneManager.LoadScene(buildIndex); return; }
         if (instance.loading) return;
         instance.loading = true;
-        instance.StartCoroutine(instance.EndRoutine(buildIndex, kickerText, titleText, line));
+        instance.StartCoroutine(instance.EndRoutine(buildIndex, titleText, line, note));
     }
 
-    IEnumerator EndRoutine(int buildIndex, string kickerText, string titleText, string line)
+    IEnumerator EndRoutine(int buildIndex, string titleText, string line, string note)
     {
         if (titleRoutine != null) StopCoroutine(titleRoutine);
         if (hintRoutine != null) StopCoroutine(hintRoutine);
         titleGroup.alpha = hintGroup.alpha = 0f;
         yield return FadeBlack(black.color.a, 1f, 1.4f);
-        endKicker.text = kickerText;
         endTitle.text = titleText;
         endLine.text = line;
+        endNote.text = note;
         for (float t = 0f; t < 1.2f; t += Time.unscaledDeltaTime) { endGroup.alpha = t / 1.2f; yield return null; }
         endGroup.alpha = 1f;
         yield return new WaitForSecondsRealtime(4.5f);
@@ -215,14 +171,23 @@ public class ScreenOverlay : MonoBehaviour
         SceneManager.LoadScene(buildIndex);
     }
 
-    IEnumerator TitleRoutine(string kickerText, string titleText)
+    // The level card rises a few pixels as it fades in, holds, then fades out.
+    IEnumerator TitleRoutine(string label, string titleText)
     {
-        kicker.text = kickerText;
-        title.text = titleText;
-        for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime) { titleGroup.alpha = t / 0.7f; yield return null; }
+        levelLabel.text = label;
+        levelName.text = titleText;
+        Vector2 home = new Vector2(UiKit.ColumnX, 132f);
+        for (float t = 0f; t < 0.6f; t += Time.unscaledDeltaTime)
+        {
+            float e = 1f - Mathf.Pow(1f - t / 0.6f, 3f);
+            titleGroup.alpha = e;
+            levelCard.anchoredPosition = home + new Vector2(0f, -12f * (1f - e));
+            yield return null;
+        }
         titleGroup.alpha = 1f;
-        yield return new WaitForSecondsRealtime(2.2f);
-        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime) { titleGroup.alpha = 1f - t; yield return null; }
+        levelCard.anchoredPosition = home;
+        yield return new WaitForSecondsRealtime(3f);
+        for (float t = 0f; t < 0.8f; t += Time.unscaledDeltaTime) { titleGroup.alpha = 1f - t / 0.8f; yield return null; }
         titleGroup.alpha = 0f;
         titleRoutine = null;
     }

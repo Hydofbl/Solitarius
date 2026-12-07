@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Trigger placed after a level's last door. Loads the next scene in Build
-// Settings; after the last scene it shows an end card and goes back to the main menu (index 0).
+// Settings; after the last scene it shows an end card and goes back to the first scene (the title screen).
 public class LevelExit : MonoBehaviour
 {
     private bool used;
@@ -22,6 +22,6 @@ public class LevelExit : MonoBehaviour
 
         // Last scene: an end card with the run time (pause time excluded), then back to the menu.
         int seconds = Mathf.FloorToInt(Time.timeSinceLevelLoad);
-        ScreenOverlay.EndAndLoad(0, "THANKS FOR PLAYING", "SOLITARIUS", $"FINISHED IN {seconds / 60}:{seconds % 60:00}");
+        ScreenOverlay.EndAndLoad(0, "SOLITARIUS", $"Finished in {seconds / 60}:{seconds % 60:00}", "Thanks for playing");
     }
 }

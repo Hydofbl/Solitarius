@@ -73,3 +73,6 @@ crashlytics-build.properties
 
 # Local audio A/B listening files (contain unmixed third-party recordings)
 /AudioReview/
+
+# Store page screenshots (F12 in play mode)
+/Screenshots/

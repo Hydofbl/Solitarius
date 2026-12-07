@@ -133,6 +133,12 @@ O anın ödülü ikinci halka yolculuğu ve geri dönüştü. Çatı boş kalır
   - Renkler hem dokuda (`signs.py` ile üretildi) hem `Signs > Sectors` listesinde. Birini değiştirirsen ötekini de değiştir.
   - Kapının yönü ve plakalar bileşende seçiliyor. Yerleşim kapının kendi boyutundan ve çevresindeki duvar ile zeminden hesaplanıyor, kapı taşınırsa tabelalar da gidiyor.
   - Hepsi tek dokudan geliyor: `Materials/Station/SignAtlas.png`. Doku bir Python betiğiyle üretildi (DejaVu Sans Condensed Bold, serbest lisans).
+- **Tavan şeritleri:** Tavanı 10 m'yi geçen odalarda (L4 ve 04-B deposu) tavan, tavan lambalarıyla aynı biçimde şeritlerle dizili.
+  - Şeritler aynı boy, en ve yönde. Satırlar arası 5 m, şeritler arası 4 m. Gerçek lambalar bu dizinin içine denk geliyor.
+  - Işık vermiyorlar, lambalardan sönük parlıyorlar (`Ceiling Glow` 0.2).
+  - Güç gelmemişken yarısı soğuk ve kısık yanıyor. Oda çözülünce hepsi sıcak beyaza dönüyor.
+  - Lambaların yerini ve içerideki alçak yapıların (depo çatısı gibi) üstünü atlıyor.
+  - Ayarlar `Station` üzerinde: `Tall Ceiling`, `Ceiling Row Gap`, `Ceiling Strip Gap`, `Ceiling Glow`.
 - **Eşyalar:** `Props` nesnesi oyun başında odalara istasyon donanımı koyuyor; amaç ölçek vermek ve odaların bir işe yaradığını hissettirmek:
   - Köşelerde tank grupları, iskelet raflar, moloz kasaları (dört kalıptan biri, `Seed` ile değişir).
   - Duvar boyunca tavana kadar çıkan boru hatları (halka bağlantılı, tavanda flanşlı).

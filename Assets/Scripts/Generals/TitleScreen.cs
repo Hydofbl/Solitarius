@@ -280,17 +280,24 @@ public class TitleScreen : MonoBehaviour
         mainGroup = mainArea.gameObject.AddComponent<CanvasGroup>();
         firstMain = UiKit.MenuEntry(mainArea, "Play", 0f, Play);
         var credits = UiKit.MenuEntry(mainArea, "Credits", 60f, () => ShowCredits(true));
+#if UNITY_WEBGL
+        // A browser tab cannot be quit from inside the game.
+        UiKit.Chain(firstMain.GetComponent<Button>(), credits.GetComponent<Button>());
+        introParts.AddRange(new[] { title, (RectTransform)firstMain.transform, (RectTransform)credits.transform });
+#else
         var quit = UiKit.MenuEntry(mainArea, "Quit", 120f, QuitGame);
         UiKit.Chain(firstMain.GetComponent<Button>(), credits.GetComponent<Button>(), quit.GetComponent<Button>());
         introParts.AddRange(new[] { title, (RectTransform)firstMain.transform, (RectTransform)credits.transform, (RectTransform)quit.transform });
+#endif
 
-        var creditsArea = UiKit.Area(column, "Credits", Vector2.up, new Vector2(0f, -150f), new Vector2(760f, 520f));
+        var creditsArea = UiKit.Area(column, "Credits", Vector2.up, new Vector2(0f, -150f), new Vector2(760f, 600f));
         creditsGroup = creditsArea.gameObject.AddComponent<CanvasGroup>();
         float y = 0f;
         Credit(creditsArea, "Game developer", "Hidayet Furkan Birel", ref y);
         Credit(creditsArea, "3D artist", "Eren İnce", ref y);
         Credit(creditsArea, "Game designer", "Burak Şahingöz", ref y);
         Credit(creditsArea, "Sound", "Kenney, Sonniss GDC Game Audio Bundle", ref y);
+        Credit(creditsArea, "Station props", "Kenney Space Station Kit", ref y);
         Credit(creditsArea, "Made at", "Parma Game Jam", ref y);
         firstCredits = UiKit.MenuEntry(creditsArea, "Back", y + 16f, () => ShowCredits(false));
         UiKit.Chain(firstCredits.GetComponent<Button>());

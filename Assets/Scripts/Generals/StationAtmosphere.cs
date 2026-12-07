@@ -56,6 +56,14 @@ public class StationAtmosphere : MonoBehaviour
     [SerializeField] private float ribSpacing = 6f;
     [Tooltip("Glow of ribs and strip relative to a ceiling panel.")]
     [SerializeField, Range(0f, 1f)] private float trimGlow = 0.45f;
+    [Tooltip("Rooms at least this high get rows of unlit strips like the ceiling lamps, so the ceiling reads.")]
+    [SerializeField] private float tallCeiling = 10f;
+    [Tooltip("Distance between rows of strips, across the room's long side.")]
+    [SerializeField] private float ceilingRowGap = 5f;
+    [Tooltip("Gap between two strips in the same row.")]
+    [SerializeField] private float ceilingStripGap = 4f;
+    [Tooltip("Glow of the ceiling strips relative to a ceiling lamp.")]
+    [SerializeField, Range(0f, 1f)] private float ceilingGlow = 0.2f;
 
     class Lamp { public Light light; public Material panel; public bool emergency; public float full; public float level; public Color color; public float glow = 1f; }
     class RoomState { public Room room; public Lamp[] lamps; public bool[] powered; public int count; }
@@ -154,6 +162,7 @@ public class StationAtmosphere : MonoBehaviour
         {
             var lamps = new List<Lamp>(BuildLamps(room));
             lamps.AddRange(BuildTrim(room));
+            lamps.AddRange(BuildCeiling(room, lamps));
             var s = new RoomState { room = room, lamps = lamps.ToArray(), powered = new bool[room.poweredBy.Length] };
             Count(s);
             foreach (Lamp lamp in s.lamps) Show(lamp, Level(s, lamp), Tint(s, lamp));
@@ -220,7 +229,7 @@ public class StationAtmosphere : MonoBehaviour
                 Destroy(panel.GetComponent<Collider>());
                 panel.transform.SetParent(root, false);
                 panel.transform.position = p + Vector3.down * 0.04f;
-                float length = Mathf.Clamp(height * 0.35f, 1.6f, 4f);
+                float length = LampLength(height);
                 panel.transform.localScale = size.x >= size.z ? new Vector3(length, 0.06f, 0.3f) : new Vector3(0.3f, 0.06f, length);
                 var r = panel.GetComponent<MeshRenderer>();
                 r.shadowCastingMode = ShadowCastingMode.Off;
@@ -316,6 +325,89 @@ public class StationAtmosphere : MonoBehaviour
             new Lamp { panel = ribs, glow = trimGlow },
             new Lamp { panel = edge, glow = trimGlow },
         };
+    }
+
+    // Rows of strips shaped and laid out like the ceiling lamps, but giving no light and glowing dimmer.
+    // Skips the lamps and anything built lower (a room inside this one). Without power every other strip
+    // burns dim and cold like the emergency lamps.
+    Lamp[] BuildCeiling(Room room, List<Lamp> lamps)
+    {
+        Vector3 size = room.max - room.min;
+        if (size.y < tallCeiling) return new Lamp[0];
+
+        bool alongX = size.x >= size.z;                   // the lamps' long side follows the room's
+        Vector3 along = alongX ? Vector3.right : Vector3.forward, across = alongX ? Vector3.forward : Vector3.right;
+        float length = LampLength(size.y), alongSize = alongX ? size.x : size.z, acrossSize = alongX ? size.z : size.x;
+        float pitch = length + ceilingStripGap;
+        int na = Mathf.Max(1, Mathf.FloorToInt((alongSize - ceilingStripGap) / pitch));
+        int nc = Mathf.Max(1, Mathf.FloorToInt(acrossSize / ceilingRowGap));
+        float ma = (alongSize - (na - 1) * pitch) / 2f, mc = (acrossSize - (nc - 1) * ceilingRowGap) / 2f;
+
+        var root = new GameObject(room.name + " Ceiling").transform;
+        root.SetParent(transform, false);
+        Material emergency = TrimMaterial(), rest = TrimMaterial();
+        Vector3 corner = new Vector3(room.min.x, room.max.y - 2.5f, room.min.z);
+        for (int ia = 0; ia < na; ia++)
+            for (int ic = 0; ic < nc; ic++)
+            {
+                Vector3 p = corner + along * (ma + ia * pitch) + across * (mc + ic * ceilingRowGap);
+                if (NearLamp(p, lamps, along, length) ||
+                    !CeilingAt(p, room.max.y, out Vector3 at) ||
+                    !CeilingAt(p - along * length / 2f, room.max.y, out _) || !CeilingAt(p + along * length / 2f, room.max.y, out _))
+                    continue;
+
+                var strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                strip.name = "Ceiling Strip";
+                Destroy(strip.GetComponent<Collider>());
+                strip.transform.SetParent(root, false);
+                strip.transform.position = at + Vector3.down * 0.04f;
+                strip.transform.localScale = alongX ? new Vector3(length, 0.06f, 0.3f) : new Vector3(0.3f, 0.06f, length);
+                var r = strip.GetComponent<MeshRenderer>();
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                r.sharedMaterial = (ia + ic) % 2 == 0 ? emergency : rest;
+            }
+
+        return new[]
+        {
+            new Lamp { panel = emergency, emergency = true, glow = ceilingGlow },
+            new Lamp { panel = rest, glow = ceilingGlow },
+        };
+    }
+
+    static float LampLength(float height) => Mathf.Clamp(height * 0.35f, 1.6f, 4f);
+
+    // True if a strip centred here would run into a lamp's panel (same row, overlapping or nearly).
+    static bool NearLamp(Vector3 p, List<Lamp> lamps, Vector3 along, float length)
+    {
+        foreach (Lamp l in lamps)
+        {
+            if (l.light == null) continue;
+            Vector3 d = l.light.transform.position - p;
+            d.y = 0f;
+            float a = Mathf.Abs(Vector3.Dot(d, along));
+            if (a < length + 1f && (d - along * Vector3.Dot(d, along)).magnitude < 1.5f) return true;
+        }
+        return false;
+    }
+
+    // The room's own ceiling straight above, with open space under it.
+    static bool CeilingAt(Vector3 from, float top, out Vector3 point)
+    {
+        point = default;
+        float nearest = float.MaxValue;
+        Vector3 normal = Vector3.zero;
+        foreach (RaycastHit h in Physics.RaycastAll(from, Vector3.up, 4f, ~0, QueryTriggerInteraction.Ignore))
+            if (h.collider.attachedRigidbody == null && h.distance < nearest)
+            {
+                nearest = h.distance;
+                point = h.point;
+                normal = h.normal;
+            }
+        if (nearest == float.MaxValue || normal.y > -0.9f || point.y < top - 0.6f) return false;
+        foreach (RaycastHit h in Physics.RaycastAll(point + Vector3.down * 0.1f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore))
+            if (h.collider.attachedRigidbody == null) return false;
+        return true;
     }
 
     Material TrimMaterial() => panelMaterial != null ? new Material(panelMaterial) : new Material(Shader.Find("Universal Render Pipeline/Unlit"));

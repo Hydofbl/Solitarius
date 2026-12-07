@@ -123,11 +123,14 @@ O anın ödülü ikinci halka yolculuğu ve geri dönüştü. Çatı boş kalır
 - **Işık odayı anlatıyor.** `Station` nesnesi her odaya tavan panelleri ve aşağı bakan spot lambalar kuruyor:
   - Odanın kapısı ya da halkası henüz hiç beslenmediyse lambaların yarısı sönük, kalanı soğuk ve kısık acil durum ışığında.
   - Her biri ilk kez beslendiğinde lambalar bir basamak yükselip ılık beyaza dönüyor (floresan titremesiyle). Çözülmüş oda aydınlık kalıyor.
+  - Yüksek odalarda (L3, L4) duvarlarda birkaç metrede bir dikey ışık kaburgaları ve duvarların tepesinde tavan kenarı boyunca bir ışık şeridi var. Oda beslenene kadar sönükler; ilk güçle yanıp odanın yüksekliğini ve şeklini ortaya çıkarıyorlar. Kapıların, düz olmayan duvarların ve iç odaların çatısının altına konmuyorlar. L4 ara duvarla ikiye bölündüğü için iki parça olarak taranıyor (`Station > Rooms > Level 4 > Trim`), böylece ara duvar da ışık alıyor. Ayarlar `Station > Tall rooms`.
   - Oda kutuları sahnede `Station` seçilince sarı çizgilerle görünüyor.
 - **Tabelalar:** `Signs` nesnesi oyun başında kapıların çevresine işaret kuruyor:
   - Her kapının iki yüzünün üstünde ışıklı bir plaka var. Plaka kapının öbür tarafındaki odayı gösteriyor ("02 WEIGHT"). Son kapıda yalnızca "EXIT" yazıyor.
   - Plakanın üstündeki ince çizgi, kapıda güç yokken kırmızı, kapı açılınca yeşil.
-  - Kapıdan geçince odanın numarası zemine boyalı (aşınmış boya). Eşiğin iki yanında sarı-siyah tehlike şeridi var.
+  - Kapıdan geçince odanın numarası zemine boyalı (aşınmış boya). Numara, odanın çıkış kapısına bakan oyuncu için düz okunuyor. Eşiğin iki yanında sarı-siyah tehlike şeridi var.
+  - Her sektörün kendi rengi var: 01 mavi, 02 turuncu, 03 mor, 04 ve 04-B pembe. Renk plakanın numara bloğunda, zemin numarasında ve odanın duvarlarını bel hizasında dolaşan boya bandında görünüyor. Band kapıların, soketlerin ve açıklıkların önünde kesiliyor.
+  - Renkler hem dokuda (`signs.py` ile üretildi) hem `Signs > Sectors` listesinde. Birini değiştirirsen ötekini de değiştir.
   - Kapının yönü ve plakalar bileşende seçiliyor. Yerleşim kapının kendi boyutundan ve çevresindeki duvar ile zeminden hesaplanıyor, kapı taşınırsa tabelalar da gidiyor.
   - Hepsi tek dokudan geliyor: `Materials/Station/SignAtlas.png`. Doku bir Python betiğiyle üretildi (DejaVu Sans Condensed Bold, serbest lisans).
 - **Dışarısı:** Gökyüzü `Materials/Station/SpaceSky` (üretilmiş, 4096×2048). L1 penceresinden batıya bakınca gaz devinin ufku görünüyor. Gezegen yanlış yöndeyse materyaldeki `Rotation` ile çevrilebilir.

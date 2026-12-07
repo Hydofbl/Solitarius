@@ -5,7 +5,9 @@ using UnityEngine.Rendering;
 // Signage that tells the player where they are and where a door leads.
 // Above every door, on both sides, a backlit plate names the room on the other side ("02 WEIGHT"), with a
 // status line over it: red while the door has no power, green once it opens. Just past each door the room's
-// number is painted on the floor, and yellow hazard stripes mark the threshold.
+// number is painted on the floor, turned to read towards the room's way out, and yellow hazard stripes mark
+// the threshold. Each sector has its own colour, on its plates and numbers and in a painted band that runs
+// round its walls at waist height, so a glance at any wall tells which room this is.
 // Everything is built at play time from the doors' own bounds and the surfaces found around them, so moving
 // a door moves its signs. All art comes from one atlas (Materials/Station/SignAtlas.png).
 public class StationSigns : MonoBehaviour
@@ -26,12 +28,26 @@ public class StationSigns : MonoBehaviour
         public bool floorNumber = true;
     }
 
+    [System.Serializable]
+    public class Sector
+    {
+        public Plate room;
+        [Tooltip("Same colour as the sector's number in SignAtlas.png.")]
+        public Color color = Color.white;
+        [Tooltip("World-space floor corner.")] public Vector3 min;
+        [Tooltip("World-space ceiling corner.")] public Vector3 max;
+    }
+
     [Tooltip("Lit, alpha-clipped: floor paint.")]
     [SerializeField] private Material paint;
     [Tooltip("Unlit, alpha-clipped: backlit plates and status lines.")]
     [SerializeField] private Material backlit;
     [SerializeField] private DoorSign[] doors;
-    [Tooltip("Where the first room's number is painted, and which way its top points.")]
+    [SerializeField] private Sector[] sectors;
+    [Tooltip("Height of the wall band's centre above the sector's floor.")]
+    [SerializeField] private float bandHeight = 1.1f;
+    [SerializeField] private float bandWidth = 0.14f;
+    [Tooltip("Where the first room's number is painted, and which way its top points if the room has no way out.")]
     [SerializeField] private Vector3 firstRoomMark = new Vector3(13.2f, 0f, 3.6f);
     [SerializeField] private Vector3 firstRoomUp = Vector3.forward;
     [SerializeField] private float plateWidth = 2.2f;
@@ -53,7 +69,10 @@ public class StationSigns : MonoBehaviour
             if (s.door != null) Build(s);
 
         if (Floor(firstRoomMark + Vector3.up * 3f, 6f, out RaycastHit hit))
-            FloorPaint("Floor 01", FloorRect(Plate.TheKey01), hit.point, firstRoomUp, floorNumberWidth, floorNumberWidth / 2f);
+            FloorPaint("Floor 01", FloorRect(Plate.TheKey01), hit.point, TowardExit(Plate.TheKey01, hit.point, firstRoomUp),
+                floorNumberWidth, floorNumberWidth / 2f);
+
+        foreach (Sector s in sectors) Bands(s);
     }
 
     void Build(DoorSign s)
@@ -84,10 +103,77 @@ public class StationSigns : MonoBehaviour
         {
             Vector3 p = b.center - toward * (halfDepth + 2.4f);
             float w = floorNumberWidth, h = w / 2f;
+            Vector3 up = TowardExit(s.ahead, p, -toward);
             // Only on open floor: all four corners must land on the same level, below the door's sill.
-            if (Floor(p, b.size.y, out RaycastHit hit) && hit.point.y < b.min.y + 0.4f && Level(hit.point, along, -toward, w, h))
-                FloorPaint("Floor " + s.ahead, FloorRect(s.ahead), hit.point, -toward, w, h);
+            if (Floor(p, b.size.y, out RaycastHit hit) && hit.point.y < b.min.y + 0.4f &&
+                Level(hit.point, Vector3.Cross(Vector3.up, up), up, w, h))
+                FloorPaint("Floor " + s.ahead, FloorRect(s.ahead), hit.point, up, w, h);
         }
+    }
+
+    // The number reads upright for someone looking at the room's way out, which is where a player turns
+    // after coming in. Snapped to the nearest axis so it lines up with the floor panels.
+    Vector3 TowardExit(Plate room, Vector3 from, Vector3 fallback)
+    {
+        foreach (DoorSign d in doors)
+        {
+            if (d.door == null || d.behind != room) continue;
+            Vector3 v = Flat(DoorBounds(d.door).center - from);
+            return Mathf.Abs(v.x) > Mathf.Abs(v.z) ? new Vector3(Mathf.Sign(v.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(v.z));
+        }
+        return Flat(fallback);
+    }
+
+    // A painted band along each wall of the sector. Each wall is sampled every 25 cm from inside the room;
+    // runs of hits on the same plane become one strip, so the band breaks around doors, sockets and openings.
+    void Bands(Sector s)
+    {
+        const float step = 0.25f, inset = 1f;
+        var doorBoxes = new List<Bounds>();
+        foreach (DoorSign d in doors)
+            if (d.door != null) { Bounds b = DoorBounds(d.door); b.Expand(0.6f); doorBoxes.Add(b); }
+
+        float y = s.min.y + bandHeight;
+        block.SetColor(BaseColor, s.color);
+        for (int wall = 0; wall < 4; wall++)
+        {
+            bool alongX = wall < 2;
+            Vector3 outward = alongX ? new Vector3(0f, 0f, wall == 0 ? -1f : 1f) : new Vector3(wall == 2 ? -1f : 1f, 0f, 0f);
+            float from = alongX ? s.min.x : s.min.z, to = alongX ? s.max.x : s.max.z;
+            float face = alongX ? (wall == 0 ? s.min.z : s.max.z) : (wall == 2 ? s.min.x : s.max.x);
+
+            Vector3 runStart = default, runEnd = default;
+            float runDepth = 0f;
+            bool inRun = false;
+            for (float t = from + step / 2f; t <= to; t += step)
+            {
+                Vector3 inside = alongX ? new Vector3(t, y, face) : new Vector3(face, y, t);
+                inside -= outward * inset;
+                bool ok = Cast(inside, outward, inset + 2f, out RaycastHit hit) && Vector3.Dot(hit.normal, -outward) > 0.95f
+                          && !InAny(doorBoxes, hit.point);
+                float depth = ok ? Vector3.Dot(hit.point, outward) : 0f;
+                if (ok && inRun && Mathf.Abs(depth - runDepth) < 0.03f) { runEnd = hit.point; continue; }
+                if (inRun) Strip(runStart, runEnd, outward, step);
+                inRun = ok;
+                if (ok) { runStart = runEnd = hit.point; runDepth = depth; }
+            }
+            if (inRun) Strip(runStart, runEnd, outward, step);
+        }
+    }
+
+    void Strip(Vector3 a, Vector3 b, Vector3 outward, float step)
+    {
+        float length = Vector3.Distance(a, b) + step;
+        if (length < 0.8f) return;
+        Vector3 centre = (a + b) / 2f - outward * 0.012f;
+        var r = Quad("Band", paint, WhiteRect(), centre, Quaternion.LookRotation(outward, Vector3.up), length, bandWidth, true);
+        r.SetPropertyBlock(block);
+    }
+
+    static bool InAny(List<Bounds> boxes, Vector3 p)
+    {
+        foreach (Bounds b in boxes) if (b.Contains(p)) return true;
+        return false;
     }
 
     void AddPlate(Plate plate, Bounds b, Vector3 facing, List<Renderer> lines)

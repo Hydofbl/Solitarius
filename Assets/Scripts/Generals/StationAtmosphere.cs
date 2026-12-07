@@ -6,6 +6,8 @@ using UnityEngine.Rendering;
 // The station's look: a dim cool ambient, a faint haze for depth, and ceiling lights in every room.
 // The lights sit at a low emergency level until the room's doors or jump ring are powered; each one powered
 // for the first time brings them up a step, with a fluorescent flicker, so a solved room reads as restored.
+// Tall rooms also get glowing ribs up their walls and a strip along the top edge, dark until the room is first
+// powered, so the height and shape of the space appear when the power comes back.
 // The panels and lights are built at play time from the room boxes below (drawn as gizmos when selected).
 public class StationAtmosphere : MonoBehaviour
 {
@@ -16,6 +18,15 @@ public class StationAtmosphere : MonoBehaviour
         [Tooltip("World-space floor corner.")] public Vector3 min;
         [Tooltip("World-space ceiling corner.")] public Vector3 max;
         [Tooltip("Doors and jump rings in this room.")] public MonoBehaviour[] poweredBy;
+        [Tooltip("Tall rooms split by inner walls: one box per part, so the inner walls get ribs and a strip too. " +
+                 "Empty uses the whole room.")]
+        public Box[] trim;
+    }
+
+    [System.Serializable]
+    public class Box
+    {
+        public Vector3 min, max;
     }
 
     [Header("Ambient and haze")]
@@ -39,7 +50,14 @@ public class StationAtmosphere : MonoBehaviour
     [SerializeField] private Color emergencyColor = new Color(0.55f, 0.7f, 1f);
     [SerializeField] private Color restoredColor = new Color(1f, 0.9f, 0.76f);
 
-    class Lamp { public Light light; public Material panel; public bool emergency; public float full; public float level; public Color color; }
+    [Header("Tall rooms")]
+    [Tooltip("Rooms at least this high get wall ribs and a ceiling-edge strip.")]
+    [SerializeField] private float tallRoom = 6f;
+    [SerializeField] private float ribSpacing = 6f;
+    [Tooltip("Glow of ribs and strip relative to a ceiling panel.")]
+    [SerializeField, Range(0f, 1f)] private float trimGlow = 0.45f;
+
+    class Lamp { public Light light; public Material panel; public bool emergency; public float full; public float level; public Color color; public float glow = 1f; }
     class RoomState { public Room room; public Lamp[] lamps; public bool[] powered; public int count; }
 
     readonly List<RoomState> states = new List<RoomState>();
@@ -128,7 +146,9 @@ public class StationAtmosphere : MonoBehaviour
     {
         foreach (Room room in rooms)
         {
-            var s = new RoomState { room = room, lamps = BuildLamps(room), powered = new bool[room.poweredBy.Length] };
+            var lamps = new List<Lamp>(BuildLamps(room));
+            lamps.AddRange(BuildTrim(room));
+            var s = new RoomState { room = room, lamps = lamps.ToArray(), powered = new bool[room.poweredBy.Length] };
             Count(s);
             foreach (Lamp lamp in s.lamps) Show(lamp, Level(s, lamp), Tint(s, lamp));
             states.Add(s);
@@ -223,6 +243,126 @@ public class StationAtmosphere : MonoBehaviour
         return lamps;
     }
 
+    // Ribs up the walls every few metres and a strip along the top edge of the walls, all sharing one material
+    // per kind so they switch together. Placed only where the wall is flat over the whole height, and never
+    // across a door.
+    Lamp[] BuildTrim(Room room)
+    {
+        Vector3 size = room.max - room.min;
+        if (size.y < tallRoom) return new Lamp[0];
+
+        var doors = new List<Bounds>();
+        foreach (DoorController d in FindObjectsByType<DoorController>(FindObjectsSortMode.None))
+            foreach (Renderer r in d.GetComponentsInChildren<Renderer>())
+            {
+                Bounds b = r.bounds;
+                b.Expand(1f);
+                doors.Add(b);
+            }
+
+        var root = new GameObject(room.name + " Trim").transform;
+        root.SetParent(transform, false);
+        Material ribs = TrimMaterial(), edge = TrimMaterial();
+        float bottom = room.min.y + 2.2f, top = room.max.y - 0.5f, edgeY = room.max.y - 0.3f;
+
+        Box[] boxes = room.trim != null && room.trim.Length > 0 ? room.trim : new[] { new Box { min = room.min, max = room.max } };
+        foreach (Box box in boxes)
+        for (int wall = 0; wall < 4; wall++)
+        {
+            bool alongX = wall < 2;
+            Vector3 outward = alongX ? new Vector3(0f, 0f, wall == 0 ? -1f : 1f) : new Vector3(wall == 2 ? -1f : 1f, 0f, 0f);
+            float from = alongX ? box.min.x : box.min.z, to = alongX ? box.max.x : box.max.z;
+            float face = alongX ? (wall == 0 ? box.min.z : box.max.z) : (wall == 2 ? box.min.x : box.max.x);
+            Vector3 At(float t, float y) => (alongX ? new Vector3(t, y, face) : new Vector3(face, y, t)) - outward;
+
+            // Ribs: the wall must be found at the same depth at the bottom, middle and top of the rib.
+            int count = Mathf.Max(1, Mathf.RoundToInt((to - from) / ribSpacing));
+            float gap = (to - from) / count;
+            for (int i = 1; i < count; i++)
+            {
+                float t = from + gap * i;
+                if (!WallAt(At(t, bottom), outward, doors, out Vector3 low) ||
+                    !WallAt(At(t, (bottom + top) / 2f), outward, doors, out Vector3 mid) ||
+                    !WallAt(At(t, top), outward, doors, out Vector3 high) ||
+                    Mathf.Abs(Vector3.Dot(low - high, outward)) > 0.05f || Mathf.Abs(Vector3.Dot(low - mid, outward)) > 0.05f ||
+                    Covered(low - outward * 0.2f, top - bottom))
+                    continue;
+                Bar(root, ribs, (low + high) / 2f, outward, 0.12f, top - bottom);
+            }
+
+            // Edge strip: runs of samples on the same plane, broken where the wall steps or a door is.
+            const float step = 0.5f;
+            Vector3 start = default, end = default;
+            bool inRun = false;
+            for (float t = from + step / 2f; t <= to + 0.01f; t += step)
+            {
+                bool ok = WallAt(At(t, edgeY), outward, doors, out Vector3 hit);
+                if (ok && inRun && Mathf.Abs(Vector3.Dot(hit - end, outward)) < 0.03f) { end = hit; continue; }
+                if (inRun) Run(root, edge, start, end, outward, step);
+                inRun = ok;
+                start = end = hit;
+            }
+            if (inRun) Run(root, edge, start, end, outward, step);
+        }
+
+        return new[]
+        {
+            new Lamp { panel = ribs, glow = trimGlow },
+            new Lamp { panel = edge, glow = trimGlow },
+        };
+    }
+
+    Material TrimMaterial() => panelMaterial != null ? new Material(panelMaterial) : new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+
+    void Run(Transform root, Material m, Vector3 a, Vector3 b, Vector3 outward, float step)
+    {
+        float length = Vector3.Distance(a, b) + step;
+        if (length < 1f) return;
+        Bar(root, m, (a + b) / 2f, outward, length, 0.08f);
+    }
+
+    // A thin glowing bar standing on the wall: width along the wall, height up it.
+    static void Bar(Transform root, Material m, Vector3 onWall, Vector3 outward, float width, float height)
+    {
+        var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        bar.name = "Trim";
+        Destroy(bar.GetComponent<Collider>());
+        bar.transform.SetParent(root, false);
+        bar.transform.SetPositionAndRotation(onWall - outward * 0.03f, Quaternion.LookRotation(outward, Vector3.up));
+        bar.transform.localScale = new Vector3(width, height, 0.06f);
+        var r = bar.GetComponent<MeshRenderer>();
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        r.sharedMaterial = m;
+    }
+
+    // True if something static is overhead before the given height, such as the roof of a room built inside
+    // this one: a rib there would run through it.
+    static bool Covered(Vector3 from, float height)
+    {
+        foreach (RaycastHit h in Physics.RaycastAll(from, Vector3.up, height, ~0, QueryTriggerInteraction.Ignore))
+            if (h.collider.attachedRigidbody == null) return true;
+        return false;
+    }
+
+    // Casts from a point 1 m inside the room towards the wall; true on a wall facing the room, away from doors.
+    static bool WallAt(Vector3 inside, Vector3 outward, List<Bounds> doors, out Vector3 point)
+    {
+        point = default;
+        float nearest = float.MaxValue;
+        Vector3 normal = Vector3.zero;
+        foreach (RaycastHit h in Physics.RaycastAll(inside, outward, 3f, ~0, QueryTriggerInteraction.Ignore))
+            if (h.collider.attachedRigidbody == null && h.distance < nearest)
+            {
+                nearest = h.distance;
+                point = h.point;
+                normal = h.normal;
+            }
+        if (nearest == float.MaxValue || Vector3.Dot(normal, -outward) < 0.95f) return false;
+        foreach (Bounds b in doors) if (b.Contains(point)) return false;
+        return true;
+    }
+
     // Distance to the first static surface below; the player, cubes and balls (rigidbodies) are skipped.
     static float SurfaceBelow(Vector3 from, float fallback)
     {
@@ -237,10 +377,13 @@ public class StationAtmosphere : MonoBehaviour
     {
         lamp.level = level;
         lamp.color = color;
-        lamp.light.color = color;
-        lamp.light.intensity = lamp.full * level;
-        lamp.light.enabled = level > 0.01f; // a dark lamp costs no shadow map
-        Color glow = level > 0.01f ? color * (0.3f + 3.2f * level) : new Color(0.05f, 0.055f, 0.06f); // dead tube
+        if (lamp.light != null)
+        {
+            lamp.light.color = color;
+            lamp.light.intensity = lamp.full * level;
+            lamp.light.enabled = level > 0.01f; // a dark lamp costs no shadow map
+        }
+        Color glow = level > 0.01f ? color * (0.3f + 3.2f * level) * lamp.glow : new Color(0.05f, 0.055f, 0.06f); // dead tube
         glow.a = 1f;
         lamp.panel.SetColor("_BaseColor", glow);
     }

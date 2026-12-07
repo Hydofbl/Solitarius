@@ -12543,6 +12543,11 @@ MonoBehaviour:
     - {fileID: 966465611}
     - {fileID: 710807782}
     - {fileID: 767569554}
+    trim:
+    - min: {x: 23.6, y: 0, z: -9.5}
+      max: {x: 54, y: 19.3, z: 11.7}
+    - min: {x: 23.6, y: 0, z: 15.5}
+      max: {x: 54, y: 19.3, z: 36.7}
   lightsPerRoom: 6
   brightness: 1.4
   emergencyLevel: 0.35
@@ -12620,6 +12625,29 @@ MonoBehaviour:
     ahead: 6
     behind: 0
     floorNumber: 0
+  sectors:
+  - room: 1
+    color: {r: 0.392, g: 0.627, b: 0.941, a: 1}
+    min: {x: 1.8, y: 0, z: -9.5}
+    max: {x: 23.6, y: 4.5, z: 4.8}
+  - room: 2
+    color: {r: 0.941, g: 0.529, b: 0.216, a: 1}
+    min: {x: 1.8, y: 0, z: -30.9}
+    max: {x: 23.6, y: 4.5, z: -9.5}
+  - room: 3
+    color: {r: 0.647, g: 0.490, b: 0.941, a: 1}
+    min: {x: 23.6, y: 0, z: -30.9}
+    max: {x: 54, y: 9.2, z: -9.4}
+  - room: 4
+    color: {r: 0.902, g: 0.373, b: 0.745, a: 1}
+    min: {x: 23.6, y: 0, z: -9.5}
+    max: {x: 54, y: 19.3, z: 36.7}
+  - room: 5
+    color: {r: 0.902, g: 0.373, b: 0.745, a: 1}
+    min: {x: 47.5, y: 0, z: 28.9}
+    max: {x: 53.7, y: 12.9, z: 36.4}
+  bandHeight: 1.1
+  bandWidth: 0.14
   firstRoomMark: {x: 13.2, y: 0, z: 3.6}
   firstRoomUp: {x: 0, y: 0, z: 1}
   plateWidth: 2.2
